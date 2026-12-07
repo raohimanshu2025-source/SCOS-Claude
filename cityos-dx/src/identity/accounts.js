@@ -11,6 +11,7 @@ export const ROLES = {
   operator: 'ICCC operator: dashboards, alerts, reports',
   auditor: 'Auditor: read-only audit log and statistics',
   analytics_provider: 'Analytics provider: plug analytics into the CIL',
+  visitor: 'Visitor (our addition): a read-only login for one official; sees the control room, SCOS and audit screens, cannot change anything',
 };
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 32 };
 const LOCK_MIN = 15;
@@ -50,6 +51,24 @@ export function makeAccounts(db, cfg, audit) {
     get(username) {
       const a = q.get(db, 'SELECT username, role, cert_serial, display_name, failures, locked_until, must_change, created_at FROM accounts WHERE username=?', username);
       return a || null;
+    },
+    // Visitor logins for officials (our addition): one per person, so the audit log shows who looked, and each can be removed alone.
+    createVisitor(name, by) {
+      const base = String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 40);
+      need(base.length >= 2, 400, 'give the visitor a name (letters or digits)');
+      let username = 'visitor.' + base, i = 2;
+      while (q.get(db, 'SELECT 1 FROM accounts WHERE username=?', username)) username = `visitor.${base}${i++}`;
+      const password = `Visit-${crypto.randomBytes(4).toString('hex')}-${crypto.randomBytes(2).toString('hex')}-26`;
+      this.create({ username, password, role: 'visitor', displayName: String(name).slice(0, 80) + ' (visitor, read only)' }, by);
+      return { username, password, note: 'Read-only login. Give it only to this person. Remove it after the visit.' };
+    },
+    removeVisitor(username, by) {
+      const a = this.get(String(username || ''));
+      need(a && a.role === 'visitor', 404, 'no visitor login with that name');
+      q.run(db, 'DELETE FROM sessions WHERE username=?', a.username);
+      q.run(db, 'DELETE FROM accounts WHERE username=?', a.username);
+      audit.log('Identity', by, 'Visitor login removed', a.username);
+      return { ok: true, removed: a.username };
     },
     list() { return q.all(db, 'SELECT username, role, cert_serial, display_name, locked_until, must_change, created_at FROM accounts ORDER BY username'); },
     login(username, password, ip) {

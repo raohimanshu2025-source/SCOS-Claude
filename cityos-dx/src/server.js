@@ -32,6 +32,7 @@ import { makeAmqp } from './dx/amqp.js';
 import { checkReplicaAuth } from './ha/replica.js';
 import { checkIncidents, checkLinks } from './ops/register-seal.js';
 import { makeScos, scosOpenapi } from './scos/scos.js';
+import { makeMapTiles } from './ops/map-tiles.js';
 import { HttpError, fail, need, readBody, iso } from './util.js';
 
 const MEDIA_EXT = { 'image/svg+xml': '.svg', 'image/jpeg': '.jpg', 'image/png': '.png', 'video/mp4': '.mp4', 'video/webm': '.webm' };
@@ -54,6 +55,7 @@ export function createApp(overrides = {}) {
   authz.tee = makeTee(db, audit, catalogue); // BIS 4.5.2.1: trusted execution environments for policy enforcement at data use
   const cil = makeCil(db, cfg, audit, catalogue, authz, resource, identity);
   const ops = makeOps(db, cfg, audit, { authz, notify, cil, resource, catalogue });
+  const mapTiles = makeMapTiles(cfg);
   const limit = makeRateLimiter(cfg.rateLimitPerMin);
   const sources = makeSources({ db, cfg, audit, catalogue, authz, resource });
   const region = makeRegion({ db, cfg, audit, catalogue, cil });
@@ -65,6 +67,7 @@ export function createApp(overrides = {}) {
   parts.scos = scos;
 
   const routes = [];
+  const READ_ONLY_POST = /^\/(auth\/v1\/(login|logout)|cil\/v1\/(ask|olap|[a-z]+\/[A-Za-z]+)|scos\/v1\/trace)$/;
   const R = (method, pattern, fn) => routes.push({ method, pattern, fn });
   const role = (p, ...rs) => need(rs.includes(p.role), p.role === 'anonymous' ? 401 : 403, `this needs one of these roles: ${rs.join(', ')}`);
   // BIS Figure 2 step 6 sends "Authorization: IUDX <token>"; the token header and DX / Bearer schemes are also accepted.
@@ -79,6 +82,8 @@ export function createApp(overrides = {}) {
   R('POST', '/auth/v1/logout', c => { accounts.logout(c.sid, actorOf(c.p)); c.res.setHeader('Set-Cookie', 'dx_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0'); return { ok: true }; });
   R('GET', '/auth/v1/me', c => ({ principal: c.p, csrf: c.session?.csrf ?? null, account: c.p.username ? accounts.get(c.p.username) : null, roles: ROLES }));
   R('POST', '/auth/v1/password', c => { need(c.p.username, 401, 'log in first'); accounts.changePassword(c.p.username, c.body.old, c.body.new); c.res.setHeader('Set-Cookie', 'dx_session=; Path=/; Max-Age=0'); return { ok: true, note: 'log in again with the new password' }; });
+  R('POST', '/identity/v1/visitors', c => { role(c.p, 'admin'); return accounts.createVisitor(c.body.name, actorOf(c.p)); });
+  R('POST', '/identity/v1/visitors/remove', c => { role(c.p, 'admin'); return accounts.removeVisitor(c.body.username, actorOf(c.p)); });
   R('GET', '/identity/v1/orgs', () => identity.orgs());
   R('POST', '/identity/v1/orgs', c => { role(c.p, 'admin'); return identity.registerOrg(c.body, actorOf(c.p)); });
   R('POST', '/identity/v1/orgs/whitelist', c => { role(c.p, 'admin'); identity.setWhitelist(c.body.id, !!c.body.on, actorOf(c.p)); return identity.orgs(); });
@@ -320,7 +325,11 @@ export function createApp(overrides = {}) {
     else fail(400, 'service must be authorization, notification, cil or a resource server id');
     ops.beat(); return ops.heartbeat();
   });
-  R('GET', '/api', () => ({ name: 'City OS data exchange reference implementation', city: cfg.cityName, note: 'Research reference implementation with synthetic demo data. Not an official, certified or live system.', routes: routes.map(r => `${r.method} ${r.pattern instanceof RegExp ? '/cil/v1/{domain}/{api}' : r.pattern}`), scos: 'Routes under /scos/v1 are the SCOS research layer, added on top of the City OS; they are not part of the two documents.' }));
+  // Street map tiles for the portal maps, cached by this server (our addition; see src/ops/map-tiles.js).
+  routes.push({ method: 'GET', pattern: /^\/api\/v1\/map-tile\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.png$/, label: '/api/v1/map-tile/{z}/{x}/{y}.png', fn: async (c, m) => {
+    c.raw = { type: 'image/png', headers: { 'cache-control': 'public, max-age=604800' }, body: await mapTiles.tile(+m[1], +m[2], +m[3]) };
+  } });
+  R('GET', '/api', () => ({ name: 'City OS data exchange reference implementation', city: cfg.cityName, map: mapTiles.info(), note: 'Research reference implementation with synthetic demo data. Not an official, certified or live system.', routes: routes.map(r => `${r.method} ${r.pattern instanceof RegExp ? r.label || '/cil/v1/{domain}/{api}' : r.pattern}`), scos: 'Routes under /scos/v1 are the SCOS research layer, added on top of the City OS; they are not part of the two documents.' }));
 
   // ---- server-sent events for subscriptions ----
   function startStream(c) {
@@ -353,12 +362,16 @@ export function createApp(overrides = {}) {
     res.setHeader('X-DX-Instance', cfg.instance); // which worker or server answered (BIS 5.6 scaling and failover)
     let status = 200;
     try {
-      limit(ip);
+      // Page files and cached map tiles do not count toward the per-address limit: they are cheap, and a meeting room
+      // of officials behind one office address loads about 120 of them each (measured with scripts/load-check.js).
       if (req.method === 'GET' && !url.pathname.match(/^\/(auth|catalogue|resource|notify|cil|status|ops|identity|api|scos)(\/|$)/)) return serveStatic(url.pathname, res);
+      if (!url.pathname.startsWith('/api/v1/map-tile/')) limit(ip);
       const cookie = Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]));
       c.sid = cookie.dx_session; c.session = accounts.session(c.sid);
       c.p = identity.principal(req, c.session);
       if (c.p.via === 'session' && !['GET', 'HEAD'].includes(req.method) && url.pathname !== '/auth/v1/login') need(req.headers['x-csrf-token'] === c.session.csrf, 403, 'missing or wrong CSRF token');
+      // Visitor logins are read only: only log out and the calls that just read or compute (questions, OLAP, CIL analytics, SCOS trace).
+      if (c.p.readOnly && !['GET', 'HEAD'].includes(req.method)) need(READ_ONLY_POST.test(url.pathname), 403, 'This is a read-only visitor login. You can look at every screen, but nothing can be changed.');
       if (['POST', 'PUT', 'PATCH'].includes(req.method)) c.body = await readBody(req);
       const hit = routes.map(r => ({ r, m: r.method === req.method && (r.pattern instanceof RegExp ? url.pathname.match(r.pattern) : r.pattern === url.pathname ? [url.pathname] : null) })).find(x => x.m);
       need(hit, 404, `no route ${req.method} ${url.pathname}`);

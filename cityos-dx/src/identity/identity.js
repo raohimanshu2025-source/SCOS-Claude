@@ -174,6 +174,8 @@ export function makeIdentity(db, cfg, audit) {
         if (!a) return anonymous();
         const c = a.cert_serial ? certBySerial(a.cert_serial) : null;
         if (c && c.status !== 'valid') fail(403, `the certificate linked to this account (${c.serial}) is revoked (BIS 5.3)`);
+        // A visitor (read-only login for an official, our addition) sees what the auditor sees; the server refuses every change.
+        if (a.role === 'visitor') return { via: 'session', email: null, cls: 0, serial: null, dn: a.username, kind: 'account', orgId: null, role: 'auditor', visitor: true, readOnly: true, username: a.username };
         return { via: 'session', email: c?.email ?? null, cls: c?.cls ?? 0, serial: c?.serial ?? null, dn: c?.dn ?? a.username, kind: c?.kind ?? 'account', orgId: c?.org_id ?? null, role: a.role, username: a.username };
       }
       return anonymous();

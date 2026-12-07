@@ -30,7 +30,7 @@ const T = {
     useLoc: 'Use my location', sortedFree: 'Sorted by free beds. Use your location to sort by distance.', sortedNear: 'Nearest first.', farAway: 'You seem to be outside the city, so the list is sorted by free beds.', noGeo: 'Location is not available, so the list is sorted by free beds.',
     reportWarn: 'This form is only a demonstration. Your report is not sent to anyone and is not saved.', rCat: 'Problem', rCats: ['Water leakage', 'No water supply', 'Garbage not collected', 'Streetlight not working', 'Waterlogging', 'Pothole', 'Other'],
     rWhere: 'Where (landmark)', rWhereEg: 'e.g. near Ghantaghar crossing', rWhat: 'What is the problem?', rSend: 'Send report (demo)', rDoneTitle: 'Demo only: nothing was sent.', rDone: 'In a real system your report ({c}, {z}) would go to the right department and you would get a reference number to track it.',
-    updated: 'Updated', liveNow: 'Demo city data', ctaDash: 'See the dashboards', ctaData: 'Browse open data', refreshNote: 'Refreshes every minute.', glanceTitle: 'The city today', mapTitle: 'City map', mapNote: 'Zones are a synthetic grid and all points are approximate demo locations.',
+    updated: 'Updated', liveNow: 'Demo city data', ctaDash: 'See the dashboards', ctaData: 'Browse open data', refreshNote: 'Refreshes every minute.', glanceTitle: 'The city today', mapTitle: 'City map', mapNote: 'Street map © OpenStreetMap contributors. The dashed zones are a synthetic grid, not real ward boundaries, and all points are approximate demo locations.',
     dashTitle: 'Dashboards', deptTitle: 'Departments on the data exchange', deptNote: 'Each department publishes its own data and decides who may see it. Names are used for demonstration only; no department has supplied or approved this data.',
     dataTitle: 'Open data catalogue', search: 'Search', department: 'Department', access: 'Access', statusTitle: 'Service status', aboutTitle: 'About this portal',
     about1: 'This portal shows how a City Operating System could work: a data exchange where departments publish data with access rules, and a city intelligence layer that turns the data into dashboards and alerts.',
@@ -79,7 +79,7 @@ const T = {
     useLoc: 'मेरी लोकेशन इस्तेमाल करें', sortedFree: 'खाली बिस्तरों के क्रम में। दूरी के क्रम के लिए अपनी लोकेशन दें।', sortedNear: 'सबसे पास वाले पहले।', farAway: 'आप शहर से बाहर लगते हैं, इसलिए सूची खाली बिस्तरों के क्रम में है।', noGeo: 'लोकेशन उपलब्ध नहीं है, इसलिए सूची खाली बिस्तरों के क्रम में है।',
     reportWarn: 'यह फ़ॉर्म केवल प्रदर्शन के लिए है। आपकी शिकायत किसी को नहीं भेजी जाती और सहेजी नहीं जाती।', rCat: 'समस्या', rCats: ['पानी का रिसाव', 'पानी नहीं आ रहा', 'कचरा नहीं उठा', 'स्ट्रीटलाइट खराब', 'जलभराव', 'सड़क में गड्ढा', 'अन्य'],
     rWhere: 'कहाँ (पहचान का स्थान)', rWhereEg: 'जैसे घंटाघर चौराहे के पास', rWhat: 'समस्या क्या है?', rSend: 'शिकायत भेजें (डेमो)', rDoneTitle: 'केवल डेमो: कुछ भी नहीं भेजा गया।', rDone: 'वास्तविक प्रणाली में आपकी शिकायत ({c}, {z}) सही विभाग को जाती और आपको ट्रैक करने के लिए एक संदर्भ संख्या मिलती।',
-    updated: 'अद्यतन', liveNow: 'डेमो शहर डेटा', ctaDash: 'डैशबोर्ड देखें', ctaData: 'खुला डेटा देखें', refreshNote: 'हर मिनट अपने आप अद्यतन होता है।', glanceTitle: 'आज का शहर', mapTitle: 'शहर का नक्शा', mapNote: 'ज़ोन एक कृत्रिम ग्रिड हैं और सभी स्थान अनुमानित डेमो स्थान हैं।',
+    updated: 'अद्यतन', liveNow: 'डेमो शहर डेटा', ctaDash: 'डैशबोर्ड देखें', ctaData: 'खुला डेटा देखें', refreshNote: 'हर मिनट अपने आप अद्यतन होता है।', glanceTitle: 'आज का शहर', mapTitle: 'शहर का नक्शा', mapNote: 'सड़क नक्शा © OpenStreetMap योगदानकर्ता। धारीदार ज़ोन एक कृत्रिम ग्रिड हैं, असली वार्ड सीमाएँ नहीं, और सभी स्थान अनुमानित डेमो स्थान हैं।',
     dashTitle: 'डैशबोर्ड', deptTitle: 'डेटा एक्सचेंज पर विभाग', deptNote: 'हर विभाग अपना डेटा खुद प्रकाशित करता है और तय करता है कि कौन देख सकता है। नाम केवल प्रदर्शन के लिए हैं; किसी विभाग ने यह डेटा नहीं दिया है और न ही स्वीकृत किया है।',
     dataTitle: 'खुला डेटा सूची', search: 'खोजें', department: 'विभाग', access: 'पहुँच', statusTitle: 'सेवा स्थिति', aboutTitle: 'इस पोर्टल के बारे में',
     about1: 'यह पोर्टल दिखाता है कि सिटी ऑपरेटिंग सिस्टम कैसे काम कर सकता है: एक डेटा एक्सचेंज जहाँ विभाग पहुँच नियमों के साथ डेटा प्रकाशित करते हैं, और एक सिटी इंटेलिजेंस लेयर जो डेटा को डैशबोर्ड और अलर्ट में बदलती है।',
@@ -429,16 +429,29 @@ function mapFrame(W = 720) {
   const all = zc.length ? zc : pts; if (!all.length) return null;
   let w = Math.min(...all.map(p => p[0])), e = Math.max(...all.map(p => p[0])), s = Math.min(...all.map(p => p[1])), n = Math.max(...all.map(p => p[1]));
   const padX = (e - w) * 0.04 || 0.01, padY = (n - s) * 0.04 || 0.01; w -= padX; e += padX; s -= padY; n += padY;
-  const kx = Math.cos(((s + n) / 2) * Math.PI / 180), H = Math.round(W * (n - s) / ((e - w) * kx));
-  const X = lon => ((lon - w) / (e - w)) * W, Y = lat => ((n - lat) / (n - s)) * H;
+  const M = D.info?.map; // street map tiles served (and cached) by our own server, when switched on
+  let X, Y, H, base = '';
+  if (M) { // Web Mercator, the projection of the map tiles
+    const mx = lon => (lon + 180) / 360, my = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
+    const x0 = mx(w), x1 = mx(e), y0 = my(n), y1 = my(s);
+    H = Math.round(W * (y1 - y0) / (x1 - x0));
+    X = lon => ((mx(lon) - x0) / (x1 - x0)) * W; Y = lat => ((my(lat) - y0) / (y1 - y0)) * H;
+    const z = Math.max(M.minZoom, Math.min(M.maxZoom, Math.round(Math.log2((W * 1.3) / (256 * (x1 - x0)))))), N = 2 ** z, k = W / ((x1 - x0) * N);
+    for (let tx = Math.floor(x0 * N); tx <= Math.floor(x1 * N); tx++) for (let ty = Math.floor(y0 * N); ty <= Math.floor(y1 * N); ty++) {
+      base += `<image class="tile" href="${M.tiles.replace('{z}', z).replace('{x}', tx).replace('{y}', ty)}" x="${((tx - x0 * N) * k).toFixed(2)}" y="${((ty - y0 * N) * k).toFixed(2)}" width="${(k + 0.6).toFixed(2)}" height="${(k + 0.6).toFixed(2)}" preserveAspectRatio="none"/>`;
+    }
+  } else {
+    const kx = Math.cos(((s + n) / 2) * Math.PI / 180); H = Math.round(W * (n - s) / ((e - w) * kx));
+    X = lon => ((lon - w) / (e - w)) * W; Y = lat => ((n - lat) / (n - s)) * H;
+  }
   const P = c => `${X(c[0]).toFixed(1)},${Y(c[1]).toFixed(1)}`;
-  let base = '';
   for (const z of D.zones) { const ring = z.boundary?.coordinates?.[0]; if (!ring) continue; const cx = Math.min(...ring.map(p => X(p[0]))) + 10, cy = Math.min(...ring.map(p => Y(p[1]))) + 22; base += `<polygon class="zone" points="${ring.map(P).join(' ')}"/><text class="zone-l" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" text-anchor="start">${esc(z.wardId || z.zone || '')}</text>`; }
-  if (/kanpur/i.test(D.info?.city || '')) { // approximate course of the Ganga along the north-east edge of the demo area
+  if (!M && /kanpur/i.test(D.info?.city || '')) { // approximate course of the Ganga along the north-east edge of the demo area
     const river = [[80.22, 26.545], [80.27, 26.528], [80.31, 26.512], [80.35, 26.49], [80.38, 26.468], [80.405, 26.445], [80.425, 26.42]];
     base += `<path class="river" d="M${river.map(P).join('L')}"/><text class="river-l" x="${X(80.33).toFixed(0)}" y="${(Y(26.5) - 14).toFixed(0)}">${esc(t('river'))}</text>`;
   }
-  return { W, H, X, Y, P, base };
+  if (M) base += `<g class="osm-attr"><rect x="${W - 196}" y="${H - 20}" width="196" height="20"/><text x="${W - 6}" y="${H - 6}" text-anchor="end">${esc(M.attribution)}</text></g>`;
+  return { W, H, X, Y, P, base, street: !!M };
 }
 function renderMap() {
   const F = mapFrame(); if (!F) { $('#mapsvg').innerHTML = `<p class="muted">${esc(t('noData'))}</p>`; return; }

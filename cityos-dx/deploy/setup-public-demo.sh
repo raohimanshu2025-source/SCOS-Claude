@@ -54,7 +54,7 @@ if [ ! -f "$DIR/logins.txt" ]; then
   else
     ACCOUNTS="officer.transport, officer.wd, officer.pcc, officer.cs, officer.mc, control, planner, analyst, developer, auditor"
   fi
-  printf 'Demo site: https://%s\nDemo accounts (give these to officials): %s\nDemo password: %s\nAdministrator (keep private): admin / %s\n' "$DX_DOMAIN" "$ACCOUNTS" "$GUEST" "$ADMIN" > "$DIR/logins.txt"; chmod 600 "$DIR/logins.txt"
+  printf 'Demo site: https://%s\nDemo accounts (for your own live demo): %s\nDemo password: %s\nAdministrator (keep private): admin / %s\nFor each official, make a personal read-only login: log in as admin, open "Certificates and trust", then "Visitor logins for officials". Remove it after the visit.\n' "$DX_DOMAIN" "$ACCOUNTS" "$GUEST" "$ADMIN" > "$DIR/logins.txt"; chmod 600 "$DIR/logins.txt"
 fi
 
 cd "$DIR/src/cityos-dx"

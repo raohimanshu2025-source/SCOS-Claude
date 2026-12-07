@@ -147,7 +147,7 @@ The demo city has 48 catalogue items: 28 resource items, 12 groups, 5 providers,
 | `DX_AUTH_HOST`, `DX_UAC_URL` | demo values | Token prefix and authorization server URL |
 | `DX_CITY_NAME` | `Demo City` | Shown in the console |
 | `DX_TOKEN_TTL`, `DX_SESSION_TTL` | 3600, 28800 | Seconds |
-| `DX_RATE_LIMIT` | 600 | Requests per minute per client address |
+| `DX_RATE_LIMIT` | 3000 | API calls per minute per client address (page files and cached map tiles are not counted) |
 | `DX_LOGIN_MAX_FAILURES` | 5 | Before a 15-minute lock |
 | `DX_SCHEDULER`, `DX_SCHEDULER_MINUTE_MS` | true, 60000 | Analytics scheduler |
 | `DX_HEARTBEAT_MS` | 60000 | Heartbeat interval |

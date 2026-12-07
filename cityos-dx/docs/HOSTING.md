@@ -25,6 +25,15 @@ The script does the following:
 3. Starts the server on port 443 with the Kanpur departments and synthetic demo data (or the made-up Demo City with `DX_CITY_PROFILE=demo`).
 4. Prints the link and the logins. They are kept in `/opt/cityos-dx/logins.txt`.
 
+## Before you show it to officials
+
+- **One login per official.** Log in as `admin`, open **Certificates and trust**, and use **Visitor logins for officials**. Each visitor login is read only: it sees the control room, SCOS and audit screens but cannot change anything, and the audit log shows who looked. The password is shown once. Remove the login after the visit. Keep the shared demo accounts for your own live demo.
+- **Street map.** For the Kanpur profile the portal maps show OpenStreetMap streets (© OpenStreetMap contributors). The server downloads each map piece once and keeps a copy in the data folder, so visitors' browsers never contact another site. Only tiles over Kanpur (`DX_MAP_BBOX`) and zoom 11 to 16 are served. `DX_MAP_TILES=off` switches it off; a city can point `DX_MAP_TILES` at its own tile server.
+- **Speed check.** From your own computer run `node scripts/load-check.js https://<your-site> 10 1` (10 people opening the portal at once). Each person makes about 130 requests. On a test machine with one processor core, 10 people had the whole page in about 2 to 3 seconds and 20 people in about 5 seconds, with no errors. Run it against the real server before the meeting.
+- **Many people on one office network** share one internet address. Page files and map tiles are not counted toward the per-address limit, and the API limit is 3000 calls a minute (`DX_RATE_LIMIT`), enough for about 20 people at once.
+- **Backups.** The `backup` service takes one online backup a day and keeps 14. They stay on the same machine, so copy them elsewhere now and then. Off-site backups with a named owner are needed before real use.
+- **Server region.** Pick a region in India (for example Mumbai or Delhi) so you can say where the demo data sits.
+
 ## On Oracle Cloud free tier (always on, no monthly bill)
 
 Oracle's "Always Free" machines keep running without a bill. Sign-up asks for a card to check who you are. Screens change from time to time, so the names below may differ slightly.

@@ -19,6 +19,7 @@
     "backup": "node --no-warnings scripts/backup.js",
     "restore": "node --no-warnings scripts/restore.js",
     "uptime": "node --no-warnings scripts/uptime-check.js",
+    "load-check": "node --no-warnings scripts/load-check.js",
     "trace": "node scripts/trace-requirements.js"
   },
   "license": "Apache-2.0"

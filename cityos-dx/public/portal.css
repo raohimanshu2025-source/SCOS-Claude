@@ -341,3 +341,11 @@ button,input,select{font:inherit;color:inherit}
 .em-tbl b{min-width:3.2em;font-size:1.25rem;color:var(--navy)}
 .sitemap{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 @media (max-width:820px){.info-wrap{grid-template-columns:1fr}.info-toc{position:static;flex-direction:row;flex-wrap:wrap}.sitemap{grid-template-columns:1fr}.info-sec{padding:16px}}
+/* street map tiles (OpenStreetMap, cached by our server) under the synthetic zones and points */
+.tile{opacity:.9}
+svg:has(.tile) .zone{fill:color-mix(in srgb,var(--info) 4%,transparent);stroke:#4b5b6b;stroke-dasharray:6 5;stroke-width:1.2}
+svg:has(.tile) .zone-l{fill:#33404d;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.osm-attr rect{fill:#fff;opacity:.85}
+.osm-attr text{fill:#333;font-size:11px}
+:root[data-theme="dark"] .tile{filter:brightness(.75) contrast(1.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile{filter:brightness(.75) contrast(1.05)}}

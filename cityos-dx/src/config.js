@@ -28,7 +28,8 @@ export function loadConfig(overrides = {}) {
     sessionTtlSec: num('DX_SESSION_TTL', 8 * 3600),
     // BIS 5.1: client TLS certificates are requested; API calls without a session need one.
     requestClientCert: bool('DX_REQUEST_CLIENT_CERT', 'true'),
-    rateLimitPerMin: num('DX_RATE_LIMIT', 600),
+    // API calls per minute from one address. 3000 lets about 20 people behind one office network use the portal together.
+    rateLimitPerMin: num('DX_RATE_LIMIT', 3000),
     loginMaxFailures: num('DX_LOGIN_MAX_FAILURES', 5),
     schedulerMinuteMs: num('DX_SCHEDULER_MINUTE_MS', 60000),
     schedulerEnabled: bool('DX_SCHEDULER', 'true'),
@@ -56,6 +57,13 @@ export function loadConfig(overrides = {}) {
     simulator: bool('DX_SIMULATOR', 'true'),
     simulatorMs: num('DX_SIMULATOR_MS', 60000),
     demoData: bool('DX_DEMO_DATA', 'true'),
+    // Street map under the portal maps (our addition): OpenStreetMap tiles fetched and cached by this server.
+    // Default on for the Kanpur profile only (the made-up Demo City has no real place). 'off' switches it off;
+    // a city can point it at its own tile server. Only tiles inside mapBbox (west, south, east, north) are served.
+    mapTileUrl: ['off', 'false', 'no'].includes(String(env('DX_MAP_TILES', kanpur ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' : 'off')).toLowerCase()) ? '' : env('DX_MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+    mapBbox: env('DX_MAP_BBOX', '80.15,26.33,80.50,26.60').split(',').map(Number),
+    mapMinZoom: num('DX_MAP_MIN_ZOOM', 11),
+    mapMaxZoom: num('DX_MAP_MAX_ZOOM', 16),
     logRequests: bool('DX_LOG_REQUESTS', 'false'),
     rsDnsCheck: bool('DX_RS_DNS_CHECK', 'false'), // Figure 2 step 8: resource server host must resolve to the caller's address
     // BIS 5.6 reliability: several worker processes on one machine (src/cluster.js) and a standby server (src/ha/standby.js).

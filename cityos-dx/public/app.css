@@ -158,3 +158,4 @@ ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:4px 0}
 .sx-e.hand path{stroke:var(--warn);stroke-width:2.6}
 .sx-e text{font-size:10px;fill:var(--muted)!important}
 .sx-ah{fill:var(--muted)} .sx-ah.hand{fill:var(--warn)}
+.ro-tag{display:inline-block;background:#fff3cd;color:#5c4400;border:1px solid #e0c060;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;margin-bottom:4px}

@@ -59,19 +59,21 @@ if [ ! -f "$DIR/logins.txt" ]; then
 fi
 
 cd "$DIR/src/cityos-dx"
-docker compose --env-file "$DIR/.env" -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml up -d --build
+# "< /dev/null": this script is read from a pipe (curl ... | bash), and docker compose would otherwise read, and
+# swallow, the rest of the script from that pipe, so the steps below would silently never run.
+docker compose --env-file "$DIR/.env" -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml up -d --build < /dev/null
 # Street map for the city map page: cut the Kanpur area out of the OpenStreetMap daily build (Protomaps) once and
 # keep it in the data volume (about 1,000 tiles, 10 to 40 MB). Without it the site keeps the simpler cached map.
 # To refresh the streets later, run the same command with "rm -f" of the file first.
 if [ "${DX_CITY_PROFILE:-kanpur}" = kanpur ]; then
   sleep 5
   docker compose --env-file "$DIR/.env" -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml exec -T dx \
-    sh -c '[ -f "$DX_DATA_DIR/map/city.pmtiles" ] || node --no-warnings scripts/get-street-map.js' \
+    sh -c '[ -f "$DX_DATA_DIR/map/city.pmtiles" ] || node --no-warnings scripts/get-street-map.js' < /dev/null \
     || echo "The street map could not be downloaded now; the site keeps the simpler map. Run this setup command again later."
 fi
 # Optional uptime monitor (Uptime Kuma), only reachable from this machine: run the setup with DX_MONITOR=1.
 if [ "${DX_MONITOR:-}" = 1 ]; then
-  docker compose -p cityos-monitor -f deploy/docker-compose.monitor.yml up -d
+  docker compose -p cityos-monitor -f deploy/docker-compose.monitor.yml up -d < /dev/null
   echo "Uptime monitor started on this machine (port 3001, not open to the internet). Open it as docs/MONITORING.md says."
 fi
 echo; cat "$DIR/logins.txt"

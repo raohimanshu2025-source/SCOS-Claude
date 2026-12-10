@@ -17,14 +17,14 @@ The setup updates the site as usual and also starts the monitor. It keeps runnin
 ## 2. Open it from Google Cloud Shell
 
 1. In the Google Cloud console, open **Compute Engine > VM instances**. Note the machine's **name** and **zone** (for example `scos-demo` and `us-central1-a`).
-2. Click the **Activate Cloud Shell** button (`>_`) at the top right. A terminal opens at the bottom of the page.
-3. Run this, with your machine's name and zone:
+2. Click the **Activate Cloud Shell** button (`>_`) at the top right. A terminal opens at the bottom of the page. If you cannot find the button, open https://shell.cloud.google.com/ instead.
+3. Run this, with your machine's name, project ID (shown in the project picker at the top of the console) and zone:
    ```sh
-   gcloud compute ssh scos-demo --zone us-central1-a -- -N -L 8080:localhost:3001
+   gcloud compute ssh scos-demo --project YOUR-PROJECT-ID --zone us-central1-a -- -N -L 8080:localhost:3001
    ```
-   Answer the questions the first time (press Enter for an empty passphrase). The command then waits with no output. That is the tunnel, so leave it running.
+   Answer the questions the first time (press Enter for an empty passphrase). The command then waits with no output. That is the tunnel, so leave it running. A line `bind [::1]:8080: Cannot assign requested address` is harmless: it only means the other address type is not used.
 4. In Cloud Shell, click **Web preview** (the eye icon), then **Preview on port 8080**. Uptime Kuma opens in a new tab. Only your own Google account can open this preview.
-5. The first time, create the administrator account with a strong password, and keep it in your password manager.
+5. The first time, choose **SQLite** as the database (the lightest; the small machine has little memory), then create the administrator account with a strong password, and keep it in your password manager.
 
 To close the tunnel, press Ctrl+C in Cloud Shell. The monitor keeps working without it.
 
@@ -44,7 +44,7 @@ Telegram is the easiest option:
 
 1. In Telegram, open **@BotFather**, send `/newbot`, and follow the steps. It gives you a **bot token**.
 2. Send any message to your new bot.
-3. In Uptime Kuma, go to **Settings > Notifications > Setup Notification**. Choose **Telegram**, paste the token, click **Auto Get** for the chat ID, then click **Test**.
+3. In Uptime Kuma, go to **Settings > Notifications > Setup Notification**. Choose **Telegram**, paste the token, click **Auto Get** for the chat ID, then click **Test**. If Auto Get leaves the Chat ID empty, open **@userinfobot** in Telegram, press Start, and paste the **Id** number it replies with.
 4. Tick **Default enabled** and **Apply on all existing monitors**, then save.
 
 Email also works. Choose **SMTP** and use, for example, a Gmail address with an app password.

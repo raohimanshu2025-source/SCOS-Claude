@@ -455,26 +455,39 @@ function mapFrame(W = 720) {
   return { W, H, X, Y, P, base, street: !!M };
 }
 function renderMap() {
+  if (!D) return; // the map page can be opened before the data has arrived
   const F = mapFrame(); if (!F) { $('#mapsvg').innerHTML = `<p class="muted">${esc(t('noData'))}</p>`; return; }
-  const { W, H, X, Y } = F;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('mapTitle'))}">` + F.base;
-  const dot = (c, r, fill, title, label, shape = 'c', dx = 0, dy = 0) => {
-    const x = X(c[0]) + dx, y = Y(c[1]) + dy;
-    const g = shape === 's' ? `<rect class="pt" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" rx="2" fill="${fill}"><title>${esc(title)}</title></rect>`
-      : shape === 't' ? `<path class="pt" d="M${x} ${y - r - 1}L${x + r + 1} ${y + r}L${x - r - 1} ${y + r}Z" fill="${fill}"><title>${esc(title)}</title></path>`
-      : shape === 'p' ? `<g><circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"><title>${esc(title)}</title></circle><path d="M${x - r / 2} ${y}H${x + r / 2}M${x} ${y - r / 2}V${y + r / 2}" stroke="#fff" stroke-width="2.5"/></g>`
-      : `<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"><title>${esc(title)}</title></circle>`;
-    return g + (label ? `<text class="pt-l" x="${(x + r + 4).toFixed(1)}" y="${(y + 4).toFixed(1)}">${esc(label)}</text>` : '');
-  };
-  if (ON.has('wx')) for (const a of D.wx) if (loc(a)) svg += dot(loc(a), 7, '#1f9d55', `${a.id?.split('/').pop()}: ${r1(a.airTemperature)} °C, ${r1(a.rainfall)} mm`, `${r1(a.airTemperature)}°`, 't', 0, -22);
-  if (ON.has('beds')) for (const b of D.beds) if (loc(b)) svg += dot(loc(b), 9, '#2f5f8f', `${b.name}: ${b.bedsFree} ${t('free')} ${t('of')} ${b.bedsTotal}, ICU ${b.icuFree}`, `${b.bedsFree}`, 'p', -16, 14);
-  if (ON.has('traffic')) for (const j of D.junc) if (loc(j)) svg += dot(loc(j), 7, { ok: '#1f9d55', warn: '#f08a24', bad: '#d93a2b' }[speedCls(j.avgSpeed)], `${j.name}: ${r1(j.avgSpeed)} ${t('kmh')}, ${j.vehicleCount} ${t('vehicles')}`, '', 's', 16, -12);
-  if (ON.has('aq')) for (const a of D.aq) if (loc(a)) svg += dot(loc(a), 10, QCOL[band(a.PM2_5)], `${a.NAME}: PM2.5 ${r1(a.PM2_5)}`, `${Math.round(a.PM2_5)}`);
-  if (ON.has('bus')) for (const b of D.bus) if (loc(b)) svg += dot(loc(b), 6, '#8e44ad', `${b.busId} (${b.routeId}): ${r1(b.speed)} ${t('kmh')}, ${t('delay')} ${b.delayMinutes} ${t('minutes')}`, '');
-  svg += window.smartPins ? window.smartPins(X, Y) : ''; // photo pins and a picked landmark (smart.js)
-  svg += '</svg>';
-  $('#mapsvg').innerHTML = svg + `<p class="map-tip" id="maptip" aria-live="polite">${esc(t('tapHint'))}</p>`;
-  $('#mapsvg').querySelectorAll('.pt').forEach(el => { el.onclick = () => { $('#maptip').textContent = el.querySelector('title')?.textContent || ''; }; });
+  // The points of the switched-on layers, drawn either on the street map (street-map.js) or on the drawn map below.
+  const pts = [];
+  const add = (kind, c, r, fill, title, label, shape = 'c', dx = 0, dy = 0) => { if (c) pts.push({ kind, c, r, fill, title, label, shape, dx, dy }); };
+  if (ON.has('wx')) for (const a of D.wx) add('wx', loc(a), 7, '#1f9d55', `${a.id?.split('/').pop()}: ${r1(a.airTemperature)} °C, ${r1(a.rainfall)} mm`, `${r1(a.airTemperature)}°`, 't', 0, -22);
+  if (ON.has('beds')) for (const b of D.beds) add('beds', loc(b), 9, '#2f5f8f', `${b.name}: ${b.bedsFree} ${t('free')} ${t('of')} ${b.bedsTotal}, ICU ${b.icuFree}`, `${b.bedsFree}`, 'p', -16, 14);
+  if (ON.has('traffic')) for (const j of D.junc) add('traffic', loc(j), 7, { ok: '#1f9d55', warn: '#f08a24', bad: '#d93a2b' }[speedCls(j.avgSpeed)], `${j.name}: ${r1(j.avgSpeed)} ${t('kmh')}, ${j.vehicleCount} ${t('vehicles')}`, '', 's', 16, -12);
+  if (ON.has('aq')) for (const a of D.aq) add('aq', loc(a), 10, QCOL[band(a.PM2_5)], `${a.NAME}: PM2.5 ${r1(a.PM2_5)}`, `${Math.round(a.PM2_5)}`);
+  if (ON.has('bus')) for (const b of D.bus) add('bus', loc(b), 6, '#8e44ad', `${b.busId} (${b.routeId}): ${r1(b.speed)} ${t('kmh')}, ${t('delay')} ${b.delayMinutes} ${t('minutes')}`, '');
+  const box = $('#mapsvg');
+  if (window.streetMap?.wanted(D)) {
+    if (!box.querySelector('.ml-map')) box.innerHTML = `<p class="map-tip" id="maptip" aria-live="polite" data-hint="1"></p>`;
+    if ($('#maptip').dataset.hint) $('#maptip').textContent = t('tapHint'); // follows the language until a point is picked
+    box.dataset.label = t('mapTitle');
+    window.streetMap.draw(box, D.info.streetMap, pts, D.zones, text => { delete $('#maptip').dataset.hint; $('#maptip').textContent = text; });
+  } else {
+    const { W, H, X, Y } = F;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('mapTitle'))}">` + F.base;
+    const dot = (c, r, fill, title, label, shape = 'c', dx = 0, dy = 0) => {
+      const x = X(c[0]) + dx, y = Y(c[1]) + dy;
+      const g = shape === 's' ? `<rect class="pt" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" rx="2" fill="${fill}"><title>${esc(title)}</title></rect>`
+        : shape === 't' ? `<path class="pt" d="M${x} ${y - r - 1}L${x + r + 1} ${y + r}L${x - r - 1} ${y + r}Z" fill="${fill}"><title>${esc(title)}</title></path>`
+        : shape === 'p' ? `<g><circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"><title>${esc(title)}</title></circle><path d="M${x - r / 2} ${y}H${x + r / 2}M${x} ${y - r / 2}V${y + r / 2}" stroke="#fff" stroke-width="2.5"/></g>`
+        : `<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"><title>${esc(title)}</title></circle>`;
+      return g + (label ? `<text class="pt-l" x="${(x + r + 4).toFixed(1)}" y="${(y + 4).toFixed(1)}">${esc(label)}</text>` : '');
+    };
+    svg += pts.map(p => dot(p.c, p.r, p.fill, p.title, p.label, p.shape, p.dx, p.dy)).join('');
+    svg += window.smartPins ? window.smartPins(X, Y) : ''; // photo pins and a picked landmark (smart.js)
+    svg += '</svg>';
+    box.innerHTML = svg + `<p class="map-tip" id="maptip" aria-live="polite">${esc(t('tapHint'))}</p>`;
+    box.querySelectorAll('.pt').forEach(el => { el.onclick = () => { $('#maptip').textContent = el.querySelector('title')?.textContent || ''; }; });
+  }
   $('#layers').innerHTML = LAYERS.map(([k, l, c]) => `<label><input type="checkbox" value="${k}" ${ON.has(k) ? 'checked' : ''}> <span class="sw" data-c="${c}"></span> ${esc(t(l))}</label>`).join('');
   $('#layers').querySelectorAll('[data-c]').forEach(e => { e.style.background = e.dataset.c; });
   $('#layers').querySelectorAll('input').forEach(i => { i.onchange = () => { i.checked ? ON.add(i.value) : ON.delete(i.value); renderMap(); }; });

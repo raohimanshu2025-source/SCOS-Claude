@@ -219,6 +219,8 @@ function focusMap(at, label) {
   FOCUS = { at, label }; $('#qd').close?.(); renderMap();
   goTo('map'); const tip = $('#maptip'); if (tip) tip.textContent = `${label} · ${t('lmApprox')}`;
 }
+// The same pins for the street map (street-map.js): photos and a picked landmark, in longitude and latitude.
+window.smartMarks = () => ({ photos: allPhotos().map((p, i) => ({ at: p.at, label: p.cat, i })).filter(p => p.at), focus: FOCUS });
 window.smartPins = (X, Y) => {
   let s = '';
   allPhotos().forEach((p, i) => { if (p.at) s += `<g class="ph-pin" data-ph="${i}" transform="translate(${X(p.at[0]).toFixed(1)} ${Y(p.at[1]).toFixed(1)})"><rect x="-11" y="-11" width="22" height="22" rx="6"/><path d="M-6 -3h3l1.5-2h3l1.5 2h3v8h-12Z M0 0.5a2 2 0 1 0 .01 0" /><title>${esc(p.cat)}</title></g>`; });

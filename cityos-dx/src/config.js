@@ -64,6 +64,8 @@ export function loadConfig(overrides = {}) {
     mapBbox: env('DX_MAP_BBOX', '80.15,26.33,80.50,26.60').split(',').map(Number),
     mapMinZoom: num('DX_MAP_MIN_ZOOM', 11),
     mapMaxZoom: num('DX_MAP_MAX_ZOOM', 16),
+    // Street map file (PMTiles) made by scripts/get-street-map.js; when it is there the portal's city map is drawn from it.
+    streetMapFile: path.resolve(env('DX_STREET_MAP', path.join(dataDir, 'map', 'city.pmtiles'))),
     logRequests: bool('DX_LOG_REQUESTS', 'false'),
     rsDnsCheck: bool('DX_RS_DNS_CHECK', 'false'), // Figure 2 step 8: resource server host must resolve to the caller's address
     // BIS 5.6 reliability: several worker processes on one machine (src/cluster.js) and a standby server (src/ha/standby.js).

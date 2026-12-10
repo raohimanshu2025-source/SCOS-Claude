@@ -1,0 +1,16 @@
+# Optional uptime monitor for the public demo: Uptime Kuma (MIT, github.com/louislam/uptime-kuma).
+# It checks the site every minute, keeps a history, and sends a message (Telegram, email, ...) when the site is down
+# or its web certificate is close to expiry. Started by deploy/setup-public-demo.sh when DX_MONITOR=1, or by hand:
+#   docker compose -p cityos-monitor -f deploy/docker-compose.monitor.yml up -d
+# It is a separate project, so resetting the demo does not wipe the monitoring history.
+# The page listens on this machine only (127.0.0.1): it is NOT open to the internet, because the first visitor
+# creates its administrator account. Open it through an SSH tunnel (see docs/MONITORING.md).
+services:
+  uptime:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3001"]
+    volumes: ["uptime-data:/app/data"]
+    mem_limit: 300m  # the demo server shares a 1 GB machine
+volumes:
+  uptime-data: {}

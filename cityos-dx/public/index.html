@@ -56,7 +56,7 @@
     <a href="#glance" data-i18n="navHome">City today</a>
     <a href="#map" data-i18n="navMap">Map</a>
     <a href="#dash" data-i18n="navDash">Dashboards</a>
-    <a href="#deps" data-i18n="navHist">Incidents and dependencies</a>
+    <a href="#deps" data-i18n="navHistShort">Incidents</a>
     <a href="#data" data-i18n="navData">Open data</a>
     <a href="#about" data-i18n="navAbout">About</a>
     <a href="/info.html" data-i18n="navHelp">Help</a>
@@ -139,7 +139,7 @@
   <section id="map" class="sec alt">
     <div class="wrap">
       <h2 data-i18n="mapTitle">City map</h2>
-      <p class="muted" data-i18n="mapNote">Street map © OpenStreetMap contributors. The dashed zones are a synthetic grid, not real ward boundaries, and all points are approximate demo locations.</p>
+      <p class="muted" data-i18n="mapNote">The dashed zones are a synthetic grid, not real ward boundaries, and all points are approximate demo locations.</p>
       <div class="map-box">
         <div class="layers" id="layers" role="group" aria-label="Map layers"></div>
         <div id="mapsvg" class="mapsvg"></div>
@@ -262,7 +262,10 @@
         <h2 data-i18n="aboutTitle">About this portal</h2>
         <p data-i18n="about1">This portal shows how a City Operating System could work: a data exchange where departments publish data with access rules, and a city intelligence layer that turns the data into dashboards and alerts.</p>
         <p data-i18n="about2">It follows two public documents: the BIS draft "Unified Digital Infrastructure – ICT Reference Architecture, Part 1: Data Exchange" (2019) and the paper "City Operating System and City Intelligence Layer" (v1.1, 2023). Parts that the documents do not ask for are listed in the project's conformance notes.</p>
-        <p class="warn-box" data-i18n="about3">All data here is synthetic. Department names are used only to show how the system would be organised. This is not an official website of any government body, and nothing here should be used for real decisions.</p>
+        <h3 data-i18n="aboutScosTitle">What this research adds (SCOS)</h3>
+        <p data-i18n="aboutScos">SCOS (Smart City Operations Support) is a research layer on top. From 52 real Kanpur incidents in the news, it maps how one failure spreads to other city services and which department has to act next. For a new incident it suggests the likely next failures and the department to alert. An officer approves every step, and every step is written to the audit log.</p>
+        <p><a class="cta ghost" href="#deps" data-i18n="ctaDeps">See how failures spread</a></p>
+        <p class="warn-box" data-i18n="about3">The dashboards, map, alerts and department data here are synthetic (made up for the demo). The 52 past incidents are real events from public news reports. Department names are used only to show how the system would be organised. This is not an official website of any government body, and nothing here should be used for real decisions.</p>
       </div>
       <div>
         <h3 data-i18n="howTitle">How officials use it</h3>
@@ -271,6 +274,7 @@
           <li data-i18n="how2">Click Officer login. A department's data officer publishes datasets and sets who may see them.</li>
           <li data-i18n="how3">Staff of another department search the catalogue and ask for access. The owner approves or refuses, and every step is written to the audit log.</li>
           <li data-i18n="how4">The control room login sees all analytics and alerts across departments.</li>
+          <li data-i18n="how5">Open Incidents and dependencies to see how past failures spread and who acted. The control room login also gets SCOS tasks to approve.</li>
         </ol>
       </div>
     </div>

@@ -34,10 +34,11 @@ import { checkReplicaAuth } from './ha/replica.js';
 import { checkIncidents, checkLinks } from './ops/register-seal.js';
 import { makeScos, scosOpenapi } from './scos/scos.js';
 import { makeMapTiles } from './ops/map-tiles.js';
+import { makeStreetMap } from './ops/street-map.js';
 import { HttpError, fail, need, readBody, iso } from './util.js';
 
 const MEDIA_EXT = { 'image/svg+xml': '.svg', 'image/jpeg': '.jpg', 'image/png': '.png', 'video/mp4': '.mp4', 'video/webm': '.webm' };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.pbf': 'application/x-protobuf', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
 
 export function createApp(overrides = {}) {
   const cfg = loadConfig(overrides);
@@ -57,6 +58,7 @@ export function createApp(overrides = {}) {
   const cil = makeCil(db, cfg, audit, catalogue, authz, resource, identity);
   const ops = makeOps(db, cfg, audit, { authz, notify, cil, resource, catalogue });
   const mapTiles = makeMapTiles(cfg);
+  const streetMap = makeStreetMap(cfg);
   const limit = makeRateLimiter(cfg.rateLimitPerMin);
   const sources = makeSources({ db, cfg, audit, catalogue, authz, resource });
   const region = makeRegion({ db, cfg, audit, catalogue, cil });
@@ -330,7 +332,12 @@ export function createApp(overrides = {}) {
   routes.push({ method: 'GET', pattern: /^\/api\/v1\/map-tile\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.png$/, label: '/api/v1/map-tile/{z}/{x}/{y}.png', fn: async (c, m) => {
     c.raw = { type: 'image/png', headers: { 'cache-control': 'public, max-age=604800' }, body: await mapTiles.tile(+m[1], +m[2], +m[3]) };
   } });
-  R('GET', '/api', () => ({ name: 'City OS data exchange reference implementation', city: cfg.cityName, map: mapTiles.info(), note: 'Research reference implementation with synthetic demo data. Not an official, certified or live system.', routes: routes.map(r => `${r.method} ${r.pattern instanceof RegExp ? r.label || '/cil/v1/{domain}/{api}' : r.pattern}`), scos: 'Routes under /scos/v1 are the SCOS research layer, added on top of the City OS; they are not part of the two documents.' }));
+  // Vector street map tiles read from one PMTiles file on this server (our addition; see src/ops/street-map.js).
+  routes.push({ method: 'GET', pattern: /^\/api\/v1\/street-tile\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.mvt$/, label: '/api/v1/street-tile/{z}/{x}/{y}.mvt', fn: async (c, m) => {
+    const t = await streetMap.tile(+m[1], +m[2], +m[3]);
+    c.raw = { status: t.status, type: 'application/vnd.mapbox-vector-tile', headers: t.headers, body: t.body };
+  } });
+  R('GET', '/api', async () => ({ name: 'City OS data exchange reference implementation', city: cfg.cityName, map: mapTiles.info(), streetMap: await streetMap.info(), note: 'Research reference implementation with synthetic demo data. Not an official, certified or live system.', routes: routes.map(r => `${r.method} ${r.pattern instanceof RegExp ? r.label || '/cil/v1/{domain}/{api}' : r.pattern}`), scos: 'Routes under /scos/v1 are the SCOS research layer, added on top of the City OS; they are not part of the two documents.' }));
 
   // ---- server-sent events for subscriptions ----
   function startStream(c) {
@@ -366,7 +373,7 @@ export function createApp(overrides = {}) {
       // Page files and cached map tiles do not count toward the per-address limit: they are cheap, and a meeting room
       // of officials behind one office address loads about 120 of them each (measured with scripts/load-check.js).
       if (req.method === 'GET' && !url.pathname.match(/^\/(auth|catalogue|resource|notify|cil|status|ops|identity|api|scos)(\/|$)/)) return serveStatic(url.pathname, req, res);
-      if (!url.pathname.startsWith('/api/v1/map-tile/')) limit(ip);
+      if (!/^\/api\/v1\/(map|street)-tile\//.test(url.pathname)) limit(ip);
       const cookie = Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]));
       c.sid = cookie.dx_session; c.session = accounts.session(c.sid);
       c.p = identity.principal(req, c.session);
@@ -378,7 +385,7 @@ export function createApp(overrides = {}) {
       need(hit, 404, `no route ${req.method} ${url.pathname}`);
       const out = await hit.r.fn(c, hit.m);
       if (c.stream) return;
-      if (c.raw) { res.writeHead(200, { 'content-type': c.raw.type, ...(c.raw.headers || {}) }); return res.end(c.raw.body); }
+      if (c.raw) { res.writeHead(c.raw.status || 200, { 'content-type': c.raw.type, ...(c.raw.headers || {}) }); return res.end(c.raw.body); }
       status = c.status || 200; send(res, status, out ?? { ok: true });
     } catch (e) {
       status = e instanceof HttpError ? e.status : 500;
@@ -396,13 +403,17 @@ export function createApp(overrides = {}) {
   function serveStatic(p, req, res) {
     const rel = p === '/' ? 'index.html' : p === '/console' ? 'console.html' : decodeURIComponent(p).replace(/^\/+/, '');
     const file = path.resolve(cfg.staticDir, rel);
-    if (!file.startsWith(cfg.staticDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'not found' });
+    if (!file.startsWith(cfg.staticDir + path.sep)) return send(res, 404, { error: 'not found' });
+    // The street map asks for letters in blocks of 256; only the blocks a city needs are kept, so an unknown block of
+    // a known font is answered as empty instead of as an error.
+    if (!fs.existsSync(file) && /^map\/fonts\/[^/]+\/\d{1,5}-\d{1,5}\.pbf$/.test(rel) && fs.existsSync(path.dirname(file))) { res.writeHead(200, { 'content-type': MIME['.pbf'], 'cache-control': 'no-cache', 'content-length': 0 }); return res.end(); }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'not found' });
     // Text files are sent gzip-compressed when the browser accepts it (the chart library drops from about 1.1 MB to
     // about 370 KB), and an unchanged file is answered with 304 so a repeat visit downloads almost nothing.
     const st = fs.statSync(file), etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, type = MIME[path.extname(file)] || 'application/octet-stream';
     const head = { 'content-type': type, 'cache-control': 'no-cache', etag, vary: 'accept-encoding' };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
-    if (st.size > 1024 && /javascript|css|html|svg|json/.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+    if (st.size > 1024 && /javascript|css|html|svg|json|protobuf/.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
       let z = gzCache.get(file);
       if (!z || z.etag !== etag) { z = { etag, body: zlib.gzipSync(fs.readFileSync(file), { level: 9 }) }; gzCache.set(file, z); }
       res.writeHead(200, { ...head, 'content-encoding': 'gzip', 'content-length': z.body.length });

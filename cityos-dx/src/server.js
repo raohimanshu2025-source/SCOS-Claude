@@ -2,6 +2,7 @@
 import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config.js';
 import { openDb, q, kv } from './db.js';
@@ -364,7 +365,7 @@ export function createApp(overrides = {}) {
     try {
       // Page files and cached map tiles do not count toward the per-address limit: they are cheap, and a meeting room
       // of officials behind one office address loads about 120 of them each (measured with scripts/load-check.js).
-      if (req.method === 'GET' && !url.pathname.match(/^\/(auth|catalogue|resource|notify|cil|status|ops|identity|api|scos)(\/|$)/)) return serveStatic(url.pathname, res);
+      if (req.method === 'GET' && !url.pathname.match(/^\/(auth|catalogue|resource|notify|cil|status|ops|identity|api|scos)(\/|$)/)) return serveStatic(url.pathname, req, res);
       if (!url.pathname.startsWith('/api/v1/map-tile/')) limit(ip);
       const cookie = Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]));
       c.sid = cookie.dx_session; c.session = accounts.session(c.sid);
@@ -392,13 +393,25 @@ export function createApp(overrides = {}) {
     }
   }
   function send(res, status, obj) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }
-  function serveStatic(p, res) {
+  function serveStatic(p, req, res) {
     const rel = p === '/' ? 'index.html' : p === '/console' ? 'console.html' : decodeURIComponent(p).replace(/^\/+/, '');
     const file = path.resolve(cfg.staticDir, rel);
     if (!file.startsWith(cfg.staticDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'not found' });
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    // Text files are sent gzip-compressed when the browser accepts it (the chart library drops from about 1.1 MB to
+    // about 370 KB), and an unchanged file is answered with 304 so a repeat visit downloads almost nothing.
+    const st = fs.statSync(file), etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, type = MIME[path.extname(file)] || 'application/octet-stream';
+    const head = { 'content-type': type, 'cache-control': 'no-cache', etag, vary: 'accept-encoding' };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    if (st.size > 1024 && /javascript|css|html|svg|json/.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+      let z = gzCache.get(file);
+      if (!z || z.etag !== etag) { z = { etag, body: zlib.gzipSync(fs.readFileSync(file), { level: 9 }) }; gzCache.set(file, z); }
+      res.writeHead(200, { ...head, 'content-encoding': 'gzip', 'content-length': z.body.length });
+      return res.end(z.body);
+    }
+    res.writeHead(200, { ...head, 'content-length': st.size });
     fs.createReadStream(file).pipe(res);
   }
+  const gzCache = new Map(); // file -> compressed copy; the page files are a few MB in all, so this stays small
 
   const publicTls = !!(cfg.publicTlsCert && cfg.publicTlsKey);
   const serverKeyPair = () => publicTls

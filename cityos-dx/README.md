@@ -21,7 +21,7 @@ Working software that implements two documents, and nothing else:
 | SCOS research layer (our addition, not in the two documents) | Dependency links between city services coded from the 52 past Kanpur incidents (all evidence level C1), an explorer, a cascade trace with "who acts next" suggestions, and officer decisions in the signed audit log. See [docs/TECHNICAL.md](docs/TECHNICAL.md#10-scos-research-layer-our-addition) |
 | Console | A web console for officers (admin, data officer, consumer, ICCC operator, auditor, analytics provider) that calls the same API |
 
-No npm packages are used: only Node.js 22 built-ins (`node:sqlite`, `node:crypto`, `node:https`, `node:test`) and the `openssl` command line tool. The public portal copies in one browser library, Cytoscape.js 3.35.1 (MIT), for the SCOS network picture; it is served from our own address (see [public/vendor/README.md](public/vendor/README.md)). The tests also check the public pages for accessibility problems with axe-core 4.14.1 in headless Chrome (WCAG 2.1 A and AA, light and dark themes); that test is skipped where no Chrome or Chromium is installed.
+No npm packages are used: only Node.js 22 built-ins (`node:sqlite`, `node:crypto`, `node:https`, `node:test`) and the `openssl` command line tool. The public portal copies in two browser libraries, Cytoscape.js 3.35.1 (MIT) for the SCOS network picture and Apache ECharts 6.1.0 (Apache-2.0) for charts; both are served from our own address (see [public/vendor/README.md](public/vendor/README.md)). The tests also check the public pages for accessibility problems with axe-core 4.14.1 in headless Chrome (WCAG 2.1 A and AA, light and dark themes); that test is skipped where no Chrome or Chromium is installed.
 
 ## Quick start
 
@@ -51,7 +51,7 @@ With Docker: `docker compose -f deploy/docker-compose.yml up -d --build`.
 ## Tests
 
 ```sh
-npm test             # 148 tests; each starts a fresh city and talks to it over HTTPS with client certificates
+npm test             # 151 tests; each starts a fresh city and talks to it over HTTPS with client certificates
 npm run test:report  # also writes docs/TEST_REPORT.md with coverage and requirement traceability
 npm run trace        # then updates the "server" status of every point in docs/requirements.json
 ```

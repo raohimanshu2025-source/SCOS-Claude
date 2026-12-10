@@ -18,6 +18,7 @@
 <script src="/smart.js" defer></script>
 <script src="/scos.js" defer></script>
 <script src="/scos-net.js" defer></script>
+<script src="/scos-charts.js" defer></script>
 </head>
 <body data-own-weather="1">
 <a class="skip" href="#content" data-i18n="skip">Skip to main content</a>
@@ -184,9 +185,17 @@
         </div>
         <div class="sn-wrap">
           <div id="sn-graph" class="sn-graph" role="img" aria-label="Network picture of the dependency links between city services"></div>
-          <div id="sn-panel" class="sn-panel" aria-live="polite"></div>
+          <div id="sn-panel" class="sn-panel" aria-live="polite" tabindex="0" role="region" aria-label="What this service can affect"></div>
         </div>
         <p class="sn-legend small" id="sn-legend"></p>
+      </div>
+      <!-- Which department hands work to which, from the same register (our addition). Filled by scos-charts.js. -->
+      <div id="scos-flow" class="sn" hidden>
+        <h3 class="sx-h2" id="sf-title">Hand-overs between departments</h3>
+        <p class="muted" id="sf-lead"></p>
+        <div id="sf-chart" class="sf-chart" role="img" aria-label="Flow chart of hand-overs between departments"></div>
+        <p class="small muted" id="sf-note"></p>
+        <details id="sf-table" class="small"></details>
       </div>
       <h2 class="sx-h2" id="sx-sc-title">Three scenarios</h2>
       <p class="muted" id="sx-sc-lead"></p>
@@ -200,6 +209,12 @@
       <h2 data-i18n="histTitle">Past incidents in Kanpur</h2>
       <p class="muted" data-i18n="histLead">Real incidents and how they spread.</p>
       <p class="warn-box small" data-i18n="histWarn">Summarised from public news reports and not checked by hand.</p>
+      <!-- Incidents by month of the year. Filled by scos-charts.js. -->
+      <div id="hist-chart" class="hc" hidden>
+        <h3 id="hc-title">When incidents happened: by month of the year</h3>
+        <div id="hc-chart" class="hc-chart" role="img" aria-label="Bar chart of past incidents by month and type"></div>
+        <p class="small muted" id="hc-note"></p>
+      </div>
       <div id="histbody"></div>
     </div>
   </section>

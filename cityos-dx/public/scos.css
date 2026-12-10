@@ -116,3 +116,9 @@
 @media (max-width:760px){.sn-wrap{grid-template-columns:1fr}.sn-graph{height:420px}}
 #sn-choose{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
 .sx-anim:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+/* Charts drawn by scos-charts.js (Apache ECharts) */
+.sf-chart{min-height:320px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin:8px 0}
+#sf-table summary{cursor:pointer;margin:6px 0}
+.hc{margin:0 0 18px}
+.hc-chart{height:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px}
+.spark-chart{width:100%;height:120px}

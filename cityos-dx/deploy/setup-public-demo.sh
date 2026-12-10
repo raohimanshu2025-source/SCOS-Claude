@@ -3,6 +3,7 @@
 # Run:  curl -fsSL https://raw.githubusercontent.com/raohimanshu2025-source/SCOS-Claude/main/cityos-dx/deploy/setup-public-demo.sh | sudo bash
 # Optional: DX_DOMAIN=demo.example.in (your own domain pointing at this machine). Without it, <ip>.sslip.io is used.
 # Optional: DX_CITY_PROFILE=demo for the made-up Demo City instead of the Kanpur departments (synthetic data either way).
+# Optional: DX_MONITOR=1 also starts the Uptime Kuma monitor (see docs/MONITORING.md).
 # Demo data only. This is not a live, certified or approved city system.
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Please run as root: put sudo in front, e.g.  curl -fsSL <link> | sudo bash"; exit 1; }
@@ -67,6 +68,11 @@ if [ "${DX_CITY_PROFILE:-kanpur}" = kanpur ]; then
   docker compose --env-file "$DIR/.env" -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml exec -T dx \
     sh -c '[ -f "$DX_DATA_DIR/map/city.pmtiles" ] || node --no-warnings scripts/get-street-map.js' \
     || echo "The street map could not be downloaded now; the site keeps the simpler map. Run this setup command again later."
+fi
+# Optional uptime monitor (Uptime Kuma), only reachable from this machine: run the setup with DX_MONITOR=1.
+if [ "${DX_MONITOR:-}" = 1 ]; then
+  docker compose -p cityos-monitor -f deploy/docker-compose.monitor.yml up -d
+  echo "Uptime monitor started on this machine (port 3001, not open to the internet). Open it as docs/MONITORING.md says."
 fi
 echo; cat "$DIR/logins.txt"
 echo; echo "Reset the demo to its starting state:  cd $DIR/src/cityos-dx && docker compose --env-file $DIR/.env -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml down -v && docker compose --env-file $DIR/.env -f deploy/docker-compose.yml -f deploy/docker-compose.public.yml up -d"

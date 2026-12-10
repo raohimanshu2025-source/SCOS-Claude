@@ -175,12 +175,13 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 function bars(list) { // [{label, value, max, cls, text}]
   return `<div class="bars">${list.map(b => `<div class="bar"><span class="lbl" title="${esc(b.label)}">${esc(b.label)}</span><span class="num">${esc(b.text ?? r1(b.value))}</span><span class="trk"><span class="fill ${b.cls || ''}" data-w="${Math.max(0, Math.min(100, (b.value / (b.max || 1)) * 100))}"></span></span></div>`).join('')}</div>`;
 }
-function spark(vals) {
+function spark(vals, labels = [], unit = '') { // labels and unit let scos-charts.js turn this into a chart with values on hover
   const v = vals.filter(Number.isFinite); if (v.length < 2) return '';
+  const data = v.length === vals.length ? ` data-vals="${esc(JSON.stringify(vals.map(x => Math.round(x * 10) / 10)))}" data-labels="${esc(JSON.stringify(labels))}" data-unit="${esc(unit)}"` : '';
   const W = 300, H = 46, mn = Math.min(...v), mx = Math.max(...v), sx = W / (v.length - 1), sy = (H - 6) / ((mx - mn) || 1);
   const pts = v.map((y, i) => [i * sx, H - 3 - (y - mn) * sy]);
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="trend from ${r1(v[0])} to ${r1(last(v))}"><path class="a" d="${d}L${W} ${H}L0 ${H}Z"/><path class="l" d="${d}"/></svg>`;
+  return `<svg class="spark"${data} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="trend from ${r1(v[0])} to ${r1(last(v))}"><path class="a" d="${d}L${W} ${H}L0 ${H}Z"/><path class="l" d="${d}"/></svg>`;
 }
 const panel = (title, by, body, note = '') => `<section class="panel"><div class="panel-h"><h3>${esc(title)}</h3>${by ? `<span class="by">${esc(t('by'))}: ${esc(by)}</span>` : ''}</div>${body}${note ? `<p class="foot-note">${esc(note)}</p>` : ''}</section>`;
 const providerOf = g => D.items.find(i => i.group === g)?.providerName || '';
@@ -541,12 +542,13 @@ function renderDash() {
   if (D.aq.length) {
     const len = Math.min(...D.aqSeries.map(s => s.length).filter(Boolean)) || 0;
     const trend = Array.from({ length: len }, (_, k) => avg(D.aqSeries.filter(s => s.length).map(s => s[s.length - len + k].PM2_5)));
-    P.push(panel(t('pAq'), providerOf('aqm'), bars(D.aq.map(a => ({ label: String(a.NAME || '').replace(/^AQ\s*/, ''), value: a.PM2_5, max: 250, cls: 'q' + band(a.PM2_5), text: `${r1(a.PM2_5)} · ${t('band')[band(a.PM2_5)]}` }))) + `<p class="foot-note">${esc(t('pAqTrend'))}</p>` + spark(trend), t('bandNote')));
+    const s0 = D.aqSeries.find(s => s.length), aqTimes = Array.from({ length: len }, (_, k) => { const d = new Date(s0?.[s0.length - len + k]?.LASTUPDATEDATETIME); return isNaN(d) ? '' : fmtTime(d); });
+    P.push(panel(t('pAq'), providerOf('aqm'), bars(D.aq.map(a => ({ label: String(a.NAME || '').replace(/^AQ\s*/, ''), value: a.PM2_5, max: 250, cls: 'q' + band(a.PM2_5), text: `${r1(a.PM2_5)} · ${t('band')[band(a.PM2_5)]}` }))) + `<p class="foot-note">${esc(t('pAqTrend'))}</p>` + spark(trend, aqTimes, 'µg/m³'), t('bandNote')));
   }
   if (D.wx.length) P.push(panel(t('pWx'), providerOf('weather'), `<div class="tbl-wrap"><table class="tbl"><tr><th>${esc(t('station'))}</th><th>°C</th><th>${esc(t('humid'))} %</th><th>${esc(t('wind'))} m/s</th><th>${esc(t('rainMm'))}</th></tr>${D.wx.map(w => `<tr><td>${esc(D.items.find(i => i.id === w.id)?.name.replace(/^Weather station,?\s*/i, '').replace(/\s*\(demo\)$/, '') || w.id)}</td><td class="n">${r1(w.airTemperature)}</td><td class="n">${r1(w.relativeHumidity)}</td><td class="n">${r1(w.windSpeed)}</td><td class="n">${r1(w.rainfall)}</td></tr>`).join('')}</table></div>`));
   if (D.water.length) {
     const days = [...new Set(D.water.map(w => w.date))].sort(); const day = last(days); const today = D.water.filter(w => w.date === day).sort((a, b) => String(a.zone).localeCompare(String(b.zone), undefined, { numeric: true }));
-    P.push(panel(t('pWater'), providerOf('water'), bars(today.map(w => ({ label: w.zone, value: w.supplyHours, max: 24, cls: w.supplyHours < 4 ? 'bad' : w.supplyHours < 6 ? 'warn' : 'ok', text: `${r1(w.supplyHours)} ${t('hrs')} · ${r1(w.pressure)} ${t('bar')}` }))) + `<p class="foot-note">${esc(t('pWaterTrend'))}</p>` + spark(days.map(d => avg(D.water.filter(w => w.date === d).map(w => w.supplyHours)))), day));
+    P.push(panel(t('pWater'), providerOf('water'), bars(today.map(w => ({ label: w.zone, value: w.supplyHours, max: 24, cls: w.supplyHours < 4 ? 'bad' : w.supplyHours < 6 ? 'warn' : 'ok', text: `${r1(w.supplyHours)} ${t('hrs')} · ${r1(w.pressure)} ${t('bar')}` }))) + `<p class="foot-note">${esc(t('pWaterTrend'))}</p>` + spark(days.map(d => avg(D.water.filter(w => w.date === d).map(w => w.supplyHours))), days.map(d => d.slice(5)), t('hrs')), day));
   }
   if (D.beds.length) P.push(panel(t('pBeds'), providerOf('beds'), bars(D.beds.map(b => { const occ = pct(b.bedsTotal - b.bedsFree, b.bedsTotal); return { label: String(b.name).replace(/\s*\(demo\)$/, ''), value: occ, max: 100, cls: occ > 90 ? 'bad' : occ > 80 ? 'warn' : 'ok', text: `${b.bedsFree} ${t('free')} · ICU ${b.icuFree}` }; })), `% ${t('occupied')}`));
   if (D.junc.length) P.push(panel(t('pTraffic'), providerOf('junctions'), bars(D.junc.map(j => ({ label: j.name, value: j.avgSpeed, max: 50, cls: speedCls(j.avgSpeed), text: `${r1(j.avgSpeed)} ${t('kmh')} · ${j.vehicleCount}` }))), `${t('kmh')} · ${t('vehicles')}`));
@@ -612,6 +614,7 @@ function renderAll() {
   renderGreeting(city); renderQuick(); renderPulse(); renderTiles(); renderCityAlerts(); renderAlerts(); renderMap(); renderHistory(); renderDash(); renderDepts(); renderFilters(); renderData(); renderStatus(); renderOpen();
   window.renderSmart?.();
   paint(document);
+  dispatchEvent(new CustomEvent('portal:render', { detail: D })); // scos-charts.js draws its charts from this
 }
 
 async function refresh() {

@@ -120,6 +120,9 @@
 
   function loadLib() {
     if (window.cytoscape) return Promise.resolve();
+    // Cytoscape adds an inline <style> unless an element with this id exists; the content security policy would block
+    // that style (and log an error). scos.css already gives the picture's box position: relative, which is all it sets.
+    if (!document.getElementById('__________cytoscape_stylesheet')) { const m = document.createElement('meta'); m.id = '__________cytoscape_stylesheet'; document.head.append(m); }
     return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '/vendor/cytoscape.min.js'; s.onload = ok; s.onerror = bad; document.head.append(s); });
   }
   async function start() {

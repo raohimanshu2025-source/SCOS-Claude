@@ -12,7 +12,7 @@ import { findChrome, launch } from './browser.js';
 const AXE = fs.readFileSync(new URL('./vendor/axe.min.js', import.meta.url), 'utf8');
 const AXE_SHA256 = '29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c'; // axe-core@4.14.1 axe.min.js
 const chrome = findChrome();
-const PAGES = ['/', '/?net=PWR#deps', '/info.html', '/incident.html?id=KI-045', '/developers.html', '/console'];
+const PAGES = ['/', '/?net=PWR#deps', '/#dash', '/#history', '/info.html', '/incident.html?id=KI-045', '/developers.html', '/console'];
 let c, b;
 before(async () => { if (!chrome) return; c = await startCity({ config: { cityProfile: 'kanpur', mapTileUrl: '' } }); b = await launch(chrome); });
 after(async () => { await b?.close(); await c?.stop(); });
@@ -28,6 +28,8 @@ for (const [theme, label] of [['light', 'light'], ['dark', 'dark']]) {
       await b.open(`https://localhost:${c.port}${p}`);
       await b.evaluate(`localStorage.setItem('portal-theme', '${theme}'); document.documentElement.dataset.theme = '${theme}'; true`);
       await b.open(`https://localhost:${c.port}${p}`);
+      // bring each chart into view so it is drawn (charts load only near the screen), then check the page as drawn
+      await b.evaluate(`(async () => { for (const id of ['sf-chart', 'hc-chart', 'dashgrid']) { const e = document.getElementById(id); if (e && e.offsetParent) { e.scrollIntoView(); await new Promise(r => setTimeout(r, 1500)); } } return true; })()`);
       if (!(await b.evaluate('typeof axe'))?.includes('object')) await b.evaluate(AXE + ';true');
       const r = await b.evaluate(`axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, where: v.nodes.slice(0, 3).map(x => x.target.join(' ')) })))`);
       for (const v of r) found.push(`${p}: ${v.id} (${v.impact}, ${v.n}x) ${v.help} at ${v.where.join(' | ')}`);

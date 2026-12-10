@@ -17,6 +17,7 @@
 <script src="/portal.js" defer></script>
 <script src="/smart.js" defer></script>
 <script src="/scos.js" defer></script>
+<script src="/scos-net.js" defer></script>
 </head>
 <body data-own-weather="1">
 <a class="skip" href="#content" data-i18n="skip">Skip to main content</a>
@@ -171,6 +172,22 @@
       </div>
       <div class="sx-pick" id="sx-pick" role="group" aria-labelledby="sx-pick-l"></div>
       <div id="sx-explore"></div>
+      <!-- The whole link register as one interactive network picture (our addition). Filled by scos-net.js. -->
+      <div id="scos-net" class="sn" hidden>
+        <h3 class="sx-h2" id="sn-title">The whole map</h3>
+        <p class="muted" id="sn-lead"></p>
+        <p class="small" id="sn-how"></p>
+        <div class="sx-bar">
+          <label class="small"><span id="sn-choose-l">Or choose a service</span> <select id="sn-choose"></select></label>
+          <label class="small sx-strong"><input type="checkbox" id="sn-strong"> <span id="sn-strong-l">Only links seen in 2 or more incidents</span></label>
+          <button type="button" class="sx-chip" id="sn-all">Show the whole map</button>
+        </div>
+        <div class="sn-wrap">
+          <div id="sn-graph" class="sn-graph" role="img" aria-label="Network picture of the dependency links between city services"></div>
+          <div id="sn-panel" class="sn-panel" aria-live="polite"></div>
+        </div>
+        <p class="sn-legend small" id="sn-legend"></p>
+      </div>
       <h2 class="sx-h2" id="sx-sc-title">Three scenarios</h2>
       <p class="muted" id="sx-sc-lead"></p>
       <div class="sx-pick" id="sx-sc" role="group" aria-labelledby="sx-sc-title"></div>

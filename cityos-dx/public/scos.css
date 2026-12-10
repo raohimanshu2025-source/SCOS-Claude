@@ -92,7 +92,8 @@
 .sx-ah{fill:var(--muted)} .sx-ah.hand{fill:var(--warn)}
 .sx-anim [data-k],.sx-steps [data-k],.sx-who [data-k]{transition:opacity .45s}
 .sx-anim .sx-off{opacity:.08}
-.sx-steps .sx-off,.sx-who .sx-off{opacity:.35}
+.sx-steps .sx-off,.sx-who .sx-off{opacity:1;border-style:dashed;border-left-color:var(--line);background:transparent}
+.sx-steps .sx-off *,.sx-who .sx-off *{color:var(--muted)}
 .sx-anim .sx-now rect{fill:var(--warn-soft)}
 .sx-anim .sx-now.sx-e path{stroke-width:3.4}
 .sx-cap{font-weight:600;min-height:3em;margin:8px 0 2px}
@@ -113,3 +114,5 @@
 .sn-k.same{background:#8795a3}
 #sn-choose{font:inherit;max-width:240px}
 @media (max-width:760px){.sn-wrap{grid-template-columns:1fr}.sn-graph{height:420px}}
+#sn-choose{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
+.sx-anim:focus-visible{outline:3px solid var(--info);outline-offset:2px}

@@ -94,7 +94,7 @@
     const sc = S.about.scenarios.find(s => s.id === S.sc);
     box.innerHTML = `<p class="muted">${esc(sc.why)}</p>
       <div class="sx-anim-bar" role="group" aria-label="${esc(t('animLabel'))}"><button type="button" class="sx-chip" id="sx-play">▶ ${esc(t('play'))}</button><button type="button" class="sx-chip" id="sx-back">◀ ${esc(t('back'))}</button><button type="button" class="sx-chip" id="sx-next">${esc(t('next'))} ▶</button><button type="button" class="sx-chip" id="sx-reset">↺ ${esc(t('reset'))}</button></div>
-      <div class="sx-anim">${diagram(tr, byStep)}</div>
+      <div class="sx-anim" tabindex="0" role="region" aria-label="${esc(t('animLabel'))}">${diagram(tr, byStep)}</div>
       <p class="sx-cap" id="sx-cap" aria-live="polite"></p>
       <p class="small muted">${esc(t('key'))}</p>
       <ol class="sx-steps">${byStep.map((list, k) => `<li class="sx-step" data-k="${k}"><p class="small muted">${esc(k === 0 ? t('start') : t('step', { k }))}</p>${list.map(a => `<div class="sx-node${a.step === 0 ? ' first' : ''}"><b>${esc(a.name)}</b><span class="small">${esc(a.trigger && a.step === 0 && /no owner|IMD/.test(a.owner) ? t('noOwner') : a.owner)}</span>${a.via ? `<span class="small muted">${esc(t('via', { l: a.via }))}</span>` : ''}</div>`).join('')}</li>`).join('')}</ol>

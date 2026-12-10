@@ -1,0 +1,37 @@
+// Accessibility check with axe-core (our addition): the public pages are opened in headless Chrome and checked
+// against WCAG 2.1 A and AA rules, which GIGW 3.0 asks government websites to meet. An automatic check finds only
+// part of the problems (about a third to a half); a manual check with people is still needed before real use.
+// Skipped when no Chrome or Chromium is installed; the GitHub workflow has one.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { startCity } from './helpers.js';
+import { findChrome, launch } from './browser.js';
+
+const AXE = fs.readFileSync(new URL('./vendor/axe.min.js', import.meta.url), 'utf8');
+const AXE_SHA256 = '29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c'; // axe-core@4.14.1 axe.min.js
+const chrome = findChrome();
+const PAGES = ['/', '/?net=PWR#deps', '/info.html', '/incident.html?id=KI-045', '/developers.html', '/console'];
+let c, b;
+before(async () => { if (!chrome) return; c = await startCity({ config: { cityProfile: 'kanpur', mapTileUrl: '' } }); b = await launch(chrome); });
+after(async () => { await b?.close(); await c?.stop(); });
+
+test('the vendored axe-core file is the recorded release', () => {
+  assert.equal(crypto.createHash('sha256').update(AXE).digest('hex'), AXE_SHA256);
+});
+
+for (const [theme, label] of [['light', 'light'], ['dark', 'dark']]) {
+  test(`public pages have no WCAG 2.1 A/AA problems that axe-core can find (${label} theme)`, { skip: !chrome && 'no Chrome or Chromium installed' }, async () => {
+    const found = [];
+    for (const p of PAGES) {
+      await b.open(`https://localhost:${c.port}${p}`);
+      await b.evaluate(`localStorage.setItem('portal-theme', '${theme}'); document.documentElement.dataset.theme = '${theme}'; true`);
+      await b.open(`https://localhost:${c.port}${p}`);
+      if (!(await b.evaluate('typeof axe'))?.includes('object')) await b.evaluate(AXE + ';true');
+      const r = await b.evaluate(`axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, where: v.nodes.slice(0, 3).map(x => x.target.join(' ')) })))`);
+      for (const v of r) found.push(`${p}: ${v.id} (${v.impact}, ${v.n}x) ${v.help} at ${v.where.join(' | ')}`);
+    }
+    assert.deepEqual(found, [], '\n' + found.join('\n'));
+  });
+}

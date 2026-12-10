@@ -98,3 +98,18 @@
 .sx-cap{font-weight:600;min-height:3em;margin:8px 0 2px}
 @media (prefers-reduced-motion:reduce){.sx-anim [data-k],.sx-steps [data-k],.sx-who [data-k]{transition:none}}
 @media (max-width:640px){.ip-t thead{display:none}.ip-t tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.ip-t td{display:block;border:0;padding:2px 4px}.ip-t td:empty{display:none}}
+/* whole-map network picture (scos-net.js, Cytoscape.js) */
+.sn-wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:14px;align-items:start;margin-top:8px}
+.sn-graph{height:520px;background:var(--panel);border:1px solid var(--line);border-radius:14px;position:relative;overflow:hidden}
+.sn-msg{padding:16px}
+.sn-panel{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:14px;padding:10px 14px;max-height:520px;overflow:auto}
+.sn-h{font-weight:700;margin:0 0 6px}
+.sn-steps{margin:0 0 8px 18px;padding:0}.sn-steps ul{margin:2px 0 6px 14px;padding:0}
+.sn-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.sn-legend span{display:inline-flex;gap:6px;align-items:center}
+.sn-k{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--info)}
+.sn-k.haz{background:#8795a3;border-radius:2px;transform:rotate(45deg);width:11px;height:11px}
+.sn-k.hand,.sn-k.same{border-radius:2px;height:4px;width:22px;background:#e8961f}
+.sn-k.same{background:#8795a3}
+#sn-choose{font:inherit;max-width:240px}
+@media (max-width:760px){.sn-wrap{grid-template-columns:1fr}.sn-graph{height:420px}}

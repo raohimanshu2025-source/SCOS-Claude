@@ -437,7 +437,13 @@ const VIEWS = {
       $('#adf').onsubmit = async e => { e.preventDefault(); const r = await api('POST', '/identity/v1/departments', Object.fromEntries(new FormData(e.target))); out($('#ado'), r); if (r.ok) toast('Department added. Reopen this screen to see it in the lists.'); };
       $('#apf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); f.cls = Number(f.cls); const r = await api('POST', '/identity/v1/people', f); out($('#apo'), r); if (r.ok) accts(); };
       accts();
-      $('#vif').onsubmit = async e => { e.preventDefault(); const r = await api('POST', '/identity/v1/visitors', Object.fromEntries(new FormData(e.target))); out($('#vio'), r); if (r.ok) { e.target.reset(); accts(); } };
+      $('#vif').onsubmit = async e => {
+        e.preventDefault(); const r = await api('POST', '/identity/v1/visitors', Object.fromEntries(new FormData(e.target)));
+        if (!r.ok) return out($('#vio'), r);
+        // Show the new login as plain lines an admin can copy to the official, not as raw JSON.
+        $('#vio').innerHTML = `<div class="vis-login"><p><b>Read-only login made.</b> Give it only to this person, and remove it after the visit. The password is shown only now.</p><p>Site: <code>${esc(location.origin)}/console.html</code><br>Username: <code>${esc(r.body.username)}</code><br>Password: <code>${esc(r.body.password)}</code></p></div>`;
+        e.target.reset(); accts();
+      };
       $('#vrf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (!confirm('Remove ' + f.username + '?')) return; const r = await api('POST', '/identity/v1/visitors/remove', f); toast(r.ok ? 'Removed' : r.body.error); if (r.ok) accts(); };
       $('#df').onsubmit = async e => { e.preventDefault(); const id = new FormData(e.target).get('id'); const r = await api('POST', '/identity/v1/csr/decide', { id, approve: e.submitter.value === '1' }); out($('#do'), r); };
       $('#vf').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (!confirm('Revoke certificate ' + f.serial + '? This cannot be undone.')) return; out($('#vo'), await api('POST', '/identity/v1/certs/revoke', f)); };

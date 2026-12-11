@@ -1,12 +1,21 @@
 name: cityos-dx tests
 on:
+  # Branches get their tests from the pull request; only main is tested again after a merge.
+  # (Before, a branch with a pull request ran the same tests twice, and one copy could hang.)
   push:
+    branches: [main]
     paths: ['cityos-dx/**', '.github/workflows/cityos-dx-tests.yml']
   pull_request:
     paths: ['cityos-dx/**', '.github/workflows/cityos-dx-tests.yml']
+# A newer push to the same branch or pull request stops the older run.
+concurrency:
+  group: cityos-dx-tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The tests take a few minutes; stop a stuck run instead of letting it hang for hours.
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: cityos-dx

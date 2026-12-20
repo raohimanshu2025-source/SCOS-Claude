@@ -26,3 +26,6 @@
 :root[data-contrast="high"] body{background-image:none}
 @media (prefers-reduced-motion:reduce){.sky-fx{animation:none!important}}
 @media print{.sky-fx{display:none!important}}
+
+/* Rain stays a hint behind the text, not a curtain over it. */
+:root[data-wx="rain"] .sky-fx{opacity:.45}

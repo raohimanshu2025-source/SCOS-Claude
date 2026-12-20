@@ -159,3 +159,24 @@ ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:4px 0}
 .sx-e text{font-size:10px;fill:var(--muted)!important}
 .sx-ah{fill:var(--muted)} .sx-ah.hand{fill:var(--warn)}
 .ro-tag{display:inline-block;background:#fff3cd;color:#5c4400;border:1px solid #e0c060;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;margin-bottom:4px}
+
+/* Document references (BIS-xx, COS-xx) show only when asked, with the header switch. */
+body:not(.show-refs) .meets{display:none}
+/* "Today" start screen */
+.today-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;text-decoration:none;min-height:110px}
+.tile:hover,.tile:focus-visible{border-color:var(--accent)}
+.tile b{font-size:1.9rem;line-height:1.1}
+.tile span{color:var(--muted);font-size:.9rem}
+.tile em{font-style:normal;margin-top:auto}
+.alert-list{list-style:none;margin:0 0 10px;padding:0}
+.alert-list li{display:grid;grid-template-columns:9.5em 8.5em 1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.alert-list .when{color:var(--muted);white-space:nowrap}.alert-list .dom{font-weight:600}
+.row.wrap{flex-wrap:wrap}
+details.sys{margin-top:16px}details.sys summary{cursor:pointer;color:var(--muted);padding:6px 0}
+@media (max-width:700px){
+  .brand small,.top .notice{font-size:.7rem}.brand small{display:none}
+  .brand h1{font-size:1.15rem}
+  .alert-list li{grid-template-columns:1fr;gap:2px}
+  .today-tiles{grid-template-columns:1fr 1fr}.tile{min-height:0}.tile b{font-size:1.5rem}
+}

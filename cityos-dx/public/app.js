@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const J = o => JSON.stringify(o, null, 2);
-let ME = null, CSRF = null, VIEW = 'home';
+let ME = null, CSRF = null, VIEW = 'home', ACC = null;
 
 async function api(method, url, body, headers = {}) {
   const h = { ...headers };
@@ -16,10 +16,20 @@ async function api(method, url, body, headers = {}) {
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3500); }
 const pill = (s, cls) => `<span class="pill ${esc(cls || s)}">${esc(s)}</span>`;
 const card = (title, body, meets = '') => `<section class="card"><div class="card-h"><h3>${esc(title)}</h3>${meets ? `<div class="meets">${meets.split(' ').map(x => `<span class="chip ${x.startsWith('COS') ? 'cos' : 'bis'}">${x}</span>`).join('')}</div>` : ''}</div>${body}</section>`;
+// Times are shown in Indian time and in words ("20 Dec, 10:15 pm"); the exact UTC value stays in the tooltip.
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/;
+function ist(v) {
+  const d = new Date(v); if (isNaN(d)) return String(v);
+  const o = { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true };
+  if (d.getUTCFullYear() !== new Date().getUTCFullYear()) o.year = 'numeric';
+  return d.toLocaleString('en-IN', o).replace(/\b(am|pm)\b/i, x => x.toLowerCase());
+}
+// Catalogue ids such as urn:demo-cat:drains/drain-3 read as "drains/drain-3" in alert text meant for people.
+const plain = t => String(t ?? '').replace(/urn:[\w-]+:([\w-]+\/[\w.-]+)/g, '$1');
 function table(rows, cols) {
   if (!rows || !rows.length) return '<p class="hint">Nothing to show.</p>';
   cols = cols || [...new Set(rows.flatMap(r => Object.keys(r)))];
-  return `<div class="tbl-wrap"><table><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => { const v = r[c]; return `<td${typeof v === 'string' && v.length > 40 ? ' class="small"' : ''}>${esc(typeof v === 'object' && v !== null ? JSON.stringify(v) : v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+  return `<div class="tbl-wrap"><table><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => { const v = r[c]; if (typeof v === 'string' && ISO.test(v)) return `<td title="${esc(v)}">${esc(ist(v))}</td>`; return `<td${typeof v === 'string' && v.length > 40 ? ' class="small"' : ''}>${esc(typeof v === 'object' && v !== null ? JSON.stringify(v) : v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
 }
 const out = (el, r) => { el.innerHTML = r.ok ? `<pre class="json">${esc(J(r.body))}</pre>` : `<p class="err">${r.status}: ${esc(r.body.error || r.body)}</p>${r.body.errors ? `<ul class="err">${r.body.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}${r.body.authorizationFlow ? steps(r.body.authorizationFlow) : ''}`; };
 const steps = f => `<ol class="steps">${f.map(s => `<li class="${s.ok ? 'ok' : 'bad'}"><b>${s.step}</b><span>${esc(s.text)}</span></li>`).join('')}</ol>`;
@@ -39,7 +49,8 @@ function parseRows(t) {
 function paintHeat(root) { root.querySelectorAll("[data-n]").forEach(g => { g.style.gridTemplateColumns = `repeat(${g.dataset.n},1fr)`; }); root.querySelectorAll('[data-c]').forEach(d => { d.style.background = d.dataset.c; }); }
 
 const SCREENS = [
-  ['home', 'Overview', 'all'],
+  ['home', 'Today', 'all'],
+  ['scos', 'SCOS tasks', 'operator admin auditor'],
   ['catalogue', 'Catalogue', 'all'],
   ['access', 'Data access', 'all'],
   ['provider', 'Provider console', 'provider'],
@@ -47,7 +58,6 @@ const SCREENS = [
   ['cil', 'City intelligence', 'all'],
   ['iccc', 'ICCC dashboard', 'operator admin auditor'],
   ['calerts', 'Citizen alerts', 'provider operator admin auditor'],
-  ['scos', 'SCOS tasks', 'operator admin auditor'],
   ['region', 'Sector reports', 'all'],
   ['trust', 'Certificates and trust', 'admin auditor'],
   ['ops', 'Operations and audit', 'admin auditor'],
@@ -56,16 +66,22 @@ const SCREENS = [
 
 async function boot() {
   const r = await api('GET', '/auth/v1/me');
-  ME = r.body.principal; CSRF = r.body.csrf;
+  ME = r.body.principal; CSRF = r.body.csrf; ACC = r.body.account || null;
   if (ME.role === 'anonymous') return loginScreen();
   $('#who').innerHTML = `${ME.readOnly ? '<span class="ro-tag">Read-only visitor login: look at any screen; nothing can be changed</span><br>' : ''}${esc(r.body.account?.display_name || ME.email)} · ${esc(ME.visitor ? 'visitor' : ME.role)}${ME.cls ? ' · class ' + ME.cls + ' certificate' : ''}<br><button class="btn sm" id="logout">Log out</button>`;
   $('#logout').onclick = async () => { await api('POST', '/auth/v1/logout', {}); location.reload(); };
+  // BIS / City OS requirement codes on each card help auditors and developers; officers see them only when asked.
+  $('#who').insertAdjacentHTML('beforeend', ' <button class="btn sm" id="refs"></button>');
+  const refs = on => { document.body.classList.toggle('show-refs', on); const b = $('#refs'); b.textContent = (on ? 'Hide' : 'Show') + ' document references'; b.setAttribute('aria-pressed', String(on)); };
+  refs(localStorage.getItem('dx-refs') === '1');
+  $('#refs').onclick = () => { const on = !document.body.classList.contains('show-refs'); localStorage.setItem('dx-refs', on ? '1' : '0'); refs(on); };
   if (r.body.account?.must_change) return passwordScreen();
   const nav = $('#nav');
   nav.innerHTML = SCREENS.filter(s => s[2] === 'all' || s[2].split(' ').includes(ME.role)).map(([k, t]) => `<button data-v="${k}"${k === VIEW ? ' aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   nav.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { VIEW = b.dataset.v; nav.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); show(); } };
   show();
 }
+function go(view, sc) { VIEW = view; const m = $('#main'); if (sc) m.dataset.sc = sc; $('#nav').querySelectorAll('button').forEach(x => (x.dataset.v === view ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); show(); }
 function show() { const m = $('#main'); m.innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[VIEW] || VIEWS.home)(m).catch(e => { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
 
 function loginScreen() {
@@ -101,10 +117,35 @@ function scosDiagram(tr, hi = false) {
 }
 
 const VIEWS = {
+  // First screen after login: what an officer needs today, in plain words. The technical health of the exchange
+  // is still here, smaller, at the bottom.
   async home(m) {
-    const [st, cat] = await Promise.all([api('GET', '/status/v1/heartbeat'), api('GET', '/catalogue/v1/count')]);
-    m.innerHTML = `<div class="view"><div class="view-head"><h2>Overview</h2><p>You are signed in as <b>${esc(ME.email || ME.username)}</b> with role <b>${esc(ME.role)}</b>${ME.serial ? ` and certificate <span class="mono">${esc(ME.serial)}</span> (class ${ME.cls})` : ''}. Actions you take here are made with that identity and written to the signed audit log.</p></div>
-      <div class="grid3">${card('Catalogue', `<div class="stat"><b>${cat.body.count}</b><span>items</span></div>`, 'BIS-01')}${card('Services', Object.entries(st.body.services).map(([k, v]) => `<div class="row">${pill(v, v === 'up' ? 'up' : 'down')} ${esc(k)}</div>`).join(''), 'BIS-79')}${card('This city', `<p>${esc(st.body.city)}</p><p class="hint">Synthetic demo data. Up for ${st.body.uptimeSec} s.</p>`)}</div></div>`;
+    const canScos = ['operator', 'admin', 'auditor'].includes(ME.role);
+    const [st, cat, al, sc, dec] = await Promise.all([api('GET', '/status/v1/heartbeat'), api('GET', '/catalogue/v1/count'), api('GET', '/cil/v1/alerts'),
+      canScos ? api('GET', '/scos/v1/scenarios') : null, canScos ? api('GET', '/scos/v1/decisions') : null]);
+    const alerts = al?.ok && Array.isArray(al.body) ? al.body : [];
+    const day = alerts.filter(a => Date.now() - new Date(a.ts) < 864e5);
+    const byDomain = Object.entries(day.reduce((o, a) => ((o[a.domain] = (o[a.domain] || 0) + 1), o), {})).sort((x, y) => y[1] - x[1]);
+    const red = day.filter(a => /^Red\b/.test(a.msg)).length;
+    const up = Object.values(st.body.services || {}).filter(v => v === 'up').length, all = Object.keys(st.body.services || {}).length;
+    const mins = Math.round((st.body.uptimeSec || 0) / 60), upFor = mins < 60 ? `${mins} min` : mins < 2880 ? `${Math.round(mins / 60)} hours` : `${Math.round(mins / 1440)} days`;
+    const hour = Number(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
+    const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const name = esc((ACC?.display_name || ME.username || 'officer').replace(/\s*\(visitor, read only\)$/, ''));
+    const tiles = `<div class="today-tiles">
+      <button class="tile" data-go="iccc"><b>${day.length}</b><span>alerts in the last 24 hours</span>${red ? `<em class="pill down">${red} red</em>` : ''}</button>
+      ${canScos ? `<button class="tile" data-go="scos"><b>${sc?.ok ? sc.body.length : 0}</b><span>SCOS scenarios ready to walk through</span>${dec?.ok ? `<em class="pill">${dec.body.length} decisions so far</em>` : ''}</button>` : ''}
+      <a class="tile" href="/#deps"><b>39</b><span>links between city services, from 52 past Kanpur incidents</span><em class="pill demo">real news events</em></a>
+      <button class="tile" data-go="status"><b>${up}/${all}</b><span>exchange services up</span><em class="pill">running ${upFor}</em></button></div>`;
+    const latest = alerts.slice(0, 6).map(a => `<li><span class="when" title="${esc(a.ts)}">${esc(ist(a.ts))}</span><span class="dom">${esc(a.domain)}</span><span>${esc(plain(a.msg))}</span><span class="hint">${esc(a.ward || '')}</span></li>`).join('');
+    const scen = canScos && sc?.ok ? sc.body.map(x => `<button class="btn" data-sc="${esc(x.id)}">${esc(x.id)} · ${esc(x.title)}</button>`).join('') : '';
+    m.innerHTML = `<div class="view today"><div class="view-head"><h2>${hello}, ${name}</h2><p>Today in the control room, ${esc(st.body.city)}. ${ME.readOnly ? 'You can look at every screen; nothing can be changed.' : 'Everything you do here is written to the signed audit log.'}</p></div>
+      ${tiles}
+      <div class="grid2">${card('Latest alerts', latest ? `<ul class="alert-list">${latest}</ul><button class="btn sm" data-go="iccc">All alerts and the monthly report</button>` : '<p class="hint">No alerts yet.</p>', 'COS-28 COS-30')}
+      ${card(canScos ? 'If something fails, who acts next?' : 'How failures spread', `<p>SCOS follows links seen in 52 past Kanpur incidents and suggests which department may act next. <b>Suggestions only:</b> the control room decides.</p>${scen ? `<div class="row wrap">${scen}</div>` : ''}<div class="row wrap"><a class="btn" href="/#deps">Explore the links</a><a class="btn" href="/incident.html?id=KI-045">A worked example (KI-045)</a><a class="btn" href="/#history">All 52 incidents</a></div><p class="hint">Research addition; the two documents do not ask for it. Links are from news reports and not yet checked by departments.</p>`)}</div>
+      <details class="sys"><summary>Data exchange health and your identity</summary><div class="grid3">${card('Catalogue', `<div class="stat"><b>${cat.body.count}</b><span>items</span></div>`, 'BIS-01')}${card('Services', Object.entries(st.body.services).map(([k, v]) => `<div class="row">${pill(v, v === 'up' ? 'up' : 'down')} ${esc(k)}</div>`).join(''), 'BIS-79')}${card('You', `<p>Signed in as <b>${esc(ME.email || ME.username)}</b>, role <b>${esc(ME.role)}</b>${ME.serial ? `, certificate <span class="mono">${esc(ME.serial)}</span> (class ${ME.cls})` : ''}.</p><p class="hint">Synthetic demo data. Up for ${st.body.uptimeSec} s.</p>`)}</div></details></div>`;
+    m.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
+    m.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => go('scos', b.dataset.sc); });
   },
 
   async catalogue(m) {
@@ -265,7 +306,7 @@ const VIEWS = {
   async iccc(m) {
     const [al, rep] = await Promise.all([api('GET', '/cil/v1/alerts'), api('GET', '/cil/v1/report')]);
     m.innerHTML = `<div class="view"><div class="view-head"><h2>ICCC dashboard</h2><p>Alerts raised by analytics and the monthly report on system performance (City OS Section 4).</p></div>
-      ${card('Latest alerts', table(al.body.slice(0, 30).map(a => ({ time: a.ts, domain: a.domain, ward: a.ward, alert: a.msg, source: a.source }))), 'COS-28 COS-30')}
+      ${card('Latest alerts', table(al.body.slice(0, 30).map(a => ({ time: a.ts, domain: a.domain, ward: a.ward, alert: plain(a.msg), source: a.source }))), 'COS-28 COS-30')}
       ${card('Monthly report ' + (rep.body.month || ''), rep.ok ? `<h4>API use</h4>${table(rep.body.apiUse)}<h4>Alerts by domain</h4>${table(rep.body.alertsByDomain)}<h4>Uptime</h4>${table(rep.body.uptime)}` : `<p class="err">${esc(rep.body.error)}</p>`, 'COS-30')}</div>`;
   },
 

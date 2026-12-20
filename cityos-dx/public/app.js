@@ -50,6 +50,7 @@ function paintHeat(root) { root.querySelectorAll("[data-n]").forEach(g => { g.st
 
 const SCREENS = [
   ['home', 'Today', 'all'],
+  ['opsmap', 'Control-room map', 'all'],
   ['scos', 'SCOS tasks', 'operator admin auditor'],
   ['catalogue', 'Catalogue', 'all'],
   ['access', 'Data access', 'all'],
@@ -133,7 +134,7 @@ const VIEWS = {
     const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     const name = esc((ACC?.display_name || ME.username || 'officer').replace(/\s*\(visitor, read only\)$/, ''));
     const tiles = `<div class="today-tiles">
-      <button class="tile" data-go="iccc"><b>${day.length}</b><span>alerts in the last 24 hours</span>${red ? `<em class="pill down">${red} red</em>` : ''}</button>
+      <button class="tile" data-go="opsmap"><b>${day.length}</b><span>alerts in the last 24 hours, on the control-room map</span>${red ? `<em class="pill down">${red} red</em>` : ''}</button>
       ${canScos ? `<button class="tile" data-go="scos"><b>${sc?.ok ? sc.body.length : 0}</b><span>SCOS scenarios ready to walk through</span>${dec?.ok ? `<em class="pill">${dec.body.length} decisions so far</em>` : ''}</button>` : ''}
       <a class="tile" href="/#deps"><b>39</b><span>links between city services, from 52 past Kanpur incidents</span><em class="pill demo">real news events</em></a>
       <button class="tile" data-go="status"><b>${up}/${all}</b><span>exchange services up</span><em class="pill">running ${upFor}</em></button></div>`;
@@ -146,6 +147,12 @@ const VIEWS = {
       <details class="sys"><summary>Data exchange health and your identity</summary><div class="grid3">${card('Catalogue', `<div class="stat"><b>${cat.body.count}</b><span>items</span></div>`, 'BIS-01')}${card('Services', Object.entries(st.body.services).map(([k, v]) => `<div class="row">${pill(v, v === 'up' ? 'up' : 'down')} ${esc(k)}</div>`).join(''), 'BIS-79')}${card('You', `<p>Signed in as <b>${esc(ME.email || ME.username)}</b>, role <b>${esc(ME.role)}</b>${ME.serial ? `, certificate <span class="mono">${esc(ME.serial)}</span> (class ${ME.cls})` : ''}.</p><p class="hint">Synthetic demo data. Up for ${st.body.uptimeSec} s.</p>`)}</div></details></div>`;
     m.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
     m.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => go('scos', b.dataset.sc); });
+  },
+
+  // One map for the control room, with alerts, sensors and past incidents (public/ops-map.js; our addition).
+  async opsmap(m) {
+    if (!window.opsMap) { m.innerHTML = '<p class="err">The map script did not load.</p>'; return; }
+    await window.opsMap.render(m, { ist, csrf: () => CSRF, go, canScos: ['operator', 'admin', 'auditor'].includes(ME.role) });
   },
 
   async catalogue(m) {

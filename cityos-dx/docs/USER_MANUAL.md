@@ -66,6 +66,10 @@ Creating and changing catalogue entries and pushing data is done through the API
 
 Latest alerts raised by analytics, and the monthly report: API use, alerts by domain and uptime.
 
+## 6b. Control-room map (everyone; our addition)
+
+One screen for the control room. The map shows today's alerts where they happened (at the sensor that raised them, or inside their zone), the demo sensors, and the 52 past Kanpur incidents (real events from news reports, at the approximate centre of a locality). Switch each layer on or off above the map. Pick an alert or a point: the side panel shows what it is and, from the SCOS link register, which departments acted next when the same failure happened before, with the link and how many past incidents back it. Alerts with no matching link (for example air quality) get no suggestion. Suggestions only: nothing is sent to any department. With a street map file on the server the map shows real streets; without one it shows the synthetic demo zones. Alerts refresh every minute.
+
 ## 7a. SCOS tasks (ICCC operator; our addition)
 
 This screen is part of the SCOS research layer, not of the two documents. It needs the Kanpur profile. Pick a scenario (S1 heavy rain, S2 power cut hits water supply, S3 road works). The table lists the departments in the order the dependency links reach them, with the link used (for example L-03). Each row is a **suggestion**. Press **Approve**, **Hold** or **Reject**; hold and reject ask for a reason. Nothing is sent to any department: the decision is stored and written to the signed audit log. Administrators and auditors see the same screen and the decision record, without the buttons.

@@ -180,3 +180,30 @@ details.sys{margin-top:16px}details.sys summary{cursor:pointer;color:var(--muted
   .alert-list li{grid-template-columns:1fr;gap:2px}
   .today-tiles{grid-template-columns:1fr 1fr}.tile{min-height:0}.tile b{font-size:1.5rem}
 }
+
+/* Control-room map */
+.om-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 10px}
+.om-bar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.om-bar i,.om-list i,.om-msg i{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.om-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+.om-map{position:relative;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--soft);min-height:420px}
+.om-ml{height:min(72vh,680px)}
+.om-svg{display:block;width:100%;height:auto;max-height:72vh}
+.om-zone{fill:var(--panel);stroke:var(--muted);stroke-dasharray:6 4;stroke-width:1.2}
+.om-zl{fill:var(--muted);font-size:22px;text-anchor:middle;dominant-baseline:middle}
+.om-pt{stroke:#fff;stroke-width:1.5;cursor:pointer}.om-pt.on{stroke-width:5}.om-pt:focus-visible{outline:none;stroke:var(--accent);stroke-width:5}
+.om-inc{opacity:.85}.om-sensor{opacity:.75}
+.om-note{position:absolute;left:8px;bottom:4px;margin:0;font-size:.72rem;color:var(--muted)}
+.om-side{max-height:72vh;overflow:auto}
+.om-side h3{margin-top:4px}
+.om-list{list-style:none;margin:0;padding:0}
+.om-list button{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 2px;color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
+.om-list button:hover,.om-list button.on{background:var(--soft)}
+.om-list i{margin-top:5px}
+.om-msg{display:flex;gap:8px;align-items:center;font-weight:600}
+.om-who{padding-left:0;list-style:none;margin:6px 0}
+.om-who li{display:flex;flex-direction:column;padding:6px 8px;border-left:3px solid var(--line);margin-bottom:6px}
+.om-who li.hand{border-left-color:var(--warn)}
+.om-who span{color:var(--muted);font-size:.85rem}
+@media (max-width:900px){.om-grid{grid-template-columns:1fr}.om-ml{height:60vh}.om-side{max-height:none}}
+.om-c-red{background:#e5484d}.om-c-amber{background:#f5a524}.om-c-alert{background:#3b82f6}.om-c-inc{background:#a78bfa}.om-c-sensor{background:#7c8a9a}

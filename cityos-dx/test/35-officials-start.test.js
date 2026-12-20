@@ -32,12 +32,12 @@ test('alert text for people drops the long catalogue ids', () => {
   assert.match(js, /alert: plain\(a\.msg\)/);
 });
 
-test('the first screen is "Today", with SCOS tasks right after it', () => {
+test('the first screen is "Today", with the control-room map and SCOS tasks right after it', () => {
   const screens = [...js.matchAll(/^  \['(\w+)', '([^']+)'/gm)].map(m => m[1]);
-  assert.deepEqual(screens.slice(0, 2), ['home', 'scos']);
+  assert.deepEqual(screens.slice(0, 3), ['home', 'opsmap', 'scos']);
   assert.match(js, /\['home', 'Today', 'all'\]/);
   const home = js.slice(js.indexOf('  async home(m) {'), js.indexOf('  async catalogue(m) {'));
-  for (const s of ['alerts in the last 24 hours', 'SCOS scenarios ready to walk through', '/incident.html?id=KI-045', '/#deps', 'Suggestions only:', 'Research addition; the two documents do not ask for it', '<details class="sys">'])
+  for (const s of ['alerts in the last 24 hours, on the control-room map', 'SCOS scenarios ready to walk through', '/incident.html?id=KI-045', '/#deps', 'Suggestions only:', 'Research addition; the two documents do not ask for it', '<details class="sys">'])
     assert.ok(home.includes(s), 'Today screen has ' + s);
   assert.match(home, /\['operator', 'admin', 'auditor'\]\.includes\(ME\.role\)/, 'SCOS data is fetched only for the roles that may see it');
 });

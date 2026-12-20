@@ -16,7 +16,7 @@ Open the machine's console and run:
 curl -fsSL https://raw.githubusercontent.com/raohimanshu2025-source/SCOS-Claude/main/cityos-dx/deploy/setup-public-demo.sh | sudo bash
 ```
 
-To use your own domain: `curl -fsSL <same link> | sudo DX_DOMAIN=demo.example.in bash`.
+To use your own domain: `curl -fsSL <same link> | sudo DX_DOMAIN=demo.example.in bash`. For the city's own certificate, or a trial inside an office network with no outside certificate, use `DX_TLS=own` or `DX_TLS=internal`: see [HANDOVER_FOR_CITY_IT.md](HANDOVER_FOR_CITY_IT.md).
 
 The script does the following:
 

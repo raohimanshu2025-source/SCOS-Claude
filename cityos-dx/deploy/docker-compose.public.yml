@@ -9,8 +9,9 @@ services:
       # Kanpur departments with synthetic demo data by default; DX_CITY_PROFILE=demo gives the made-up Demo City
       DX_CITY_PROFILE: ${DX_CITY_PROFILE:-kanpur}
       DX_CITY_NAME: ${DX_CITY_NAME:-}
-      DX_PUBLIC_TLS_CERT: /tls/fullchain.pem
-      DX_PUBLIC_TLS_KEY: /tls/privkey.pem
+      # empty with DX_TLS=internal (set by the setup script in .env): the server then uses its own demo CA certificate
+      DX_PUBLIC_TLS_CERT: ${DX_PUBLIC_TLS_CERT-/tls/fullchain.pem}
+      DX_PUBLIC_TLS_KEY: ${DX_PUBLIC_TLS_KEY-/tls/privkey.pem}
       DX_SEED_PASSWORD: ${DX_SEED_PASSWORD}
       DX_SEED_ADMIN_PASSWORD: ${DX_SEED_ADMIN_PASSWORD}
     volumes: ["/opt/cityos-dx/tls:/tls:ro"]

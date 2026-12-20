@@ -7,6 +7,8 @@ Working software that implements two documents, and nothing else:
 
 > **Status.** This is a research reference implementation. It runs on **synthetic demo data** for a made-up "Demo City". It is **not** an official, certified, audited or live city system, and it has not been approved by any authority. Using it with real city data needs the steps in [docs/OPERATIONS.md](docs/OPERATIONS.md#before-real-use) first.
 
+> **Given this software by the author?** Start with [docs/HANDOVER_FOR_CITY_IT.md](docs/HANDOVER_FOR_CITY_IT.md): install it on your own machine, check it yourself, and see what is still missing before real use.
+
 ## What it does
 
 | Part | What is real |

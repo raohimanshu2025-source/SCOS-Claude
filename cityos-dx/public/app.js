@@ -128,8 +128,9 @@ const VIEWS = {
   // is still here, smaller, at the bottom.
   async home(m) {
     const canScos = ['operator', 'admin', 'auditor'].includes(ME.role);
-    const [st, cat, al, sc, dec] = await Promise.all([api('GET', '/status/v1/heartbeat'), api('GET', '/catalogue/v1/count'), api('GET', '/cil/v1/alerts'),
-      canScos ? api('GET', '/scos/v1/scenarios') : null, canScos ? api('GET', '/scos/v1/decisions') : null]);
+    const [st, cat, al, sc, dec, catAll] = await Promise.all([api('GET', '/status/v1/heartbeat'), api('GET', '/catalogue/v1/count'), api('GET', '/cil/v1/alerts'),
+      canScos ? api('GET', '/scos/v1/scenarios') : null, canScos ? api('GET', '/scos/v1/decisions') : null, api('GET', '/catalogue/v1/search?limit=500')]);
+    const feeds = catAll?.ok ? [...new Set(catAll.body.results.map(i => i.id.split(':')[2]?.split('/')[0]).filter(Boolean))] : [];
     const alerts = al?.ok && Array.isArray(al.body) ? al.body : [];
     const day = alerts.filter(a => Date.now() - new Date(a.ts) < 864e5);
     const byDomain = Object.entries(day.reduce((o, a) => ((o[a.domain] = (o[a.domain] || 0) + 1), o), {})).sort((x, y) => y[1] - x[1]);
@@ -148,6 +149,7 @@ const VIEWS = {
     const scen = canScos && sc?.ok ? sc.body.map(x => `<button class="btn" data-sc="${esc(x.id)}">${esc(x.id)} · ${esc(x.title)}</button>`).join('') : '';
     m.innerHTML = `<div class="view today"><div class="view-head"><h2>${hello}, ${name}</h2><p>Today in the control room, ${esc(st.body.city)}. ${ME.readOnly ? 'You can look at every screen; nothing can be changed.' : 'Everything you do here is written to the signed audit log.'}</p></div>
       ${tiles}
+      ${window.lifelines ? card('City lifelines', window.lifelines.strip(window.lifelines.status(alerts, feeds))) : ''}
       <div class="grid2">${card('Latest alerts', latest ? `<ul class="alert-list">${latest}</ul><button class="btn sm" data-go="iccc">All alerts and the monthly report</button>` : '<p class="hint">No alerts yet.</p>', 'COS-28 COS-30')}
       ${card(canScos ? 'If something fails, who acts next?' : 'How failures spread', `<p>SCOS follows links seen in 52 past Kanpur incidents and suggests which department may act next. <b>Suggestions only:</b> the control room decides.</p>${scen ? `<div class="row wrap">${scen}</div>` : ''}<div class="row wrap"><a class="btn" href="/#deps">Explore the links</a><a class="btn" href="/incident.html?id=KI-045">A worked example (KI-045)</a><a class="btn" href="/#history">All 52 incidents</a></div><p class="hint">Research addition; the two documents do not ask for it. Links are from news reports and not yet checked by departments.</p>`)}</div>
       <details class="sys"><summary>Data exchange health and your identity</summary><div class="grid3">${card('Catalogue', `<div class="stat"><b>${cat.body.count}</b><span>items</span></div>`, 'BIS-01')}${card('Services', Object.entries(st.body.services).map(([k, v]) => `<div class="row">${pill(v, v === 'up' ? 'up' : 'down')} ${esc(k)}</div>`).join(''), 'BIS-79')}${card('You', `<p>Signed in as <b>${esc(ME.email || ME.username)}</b>, role <b>${esc(ME.role)}</b>${ME.serial ? `, certificate <span class="mono">${esc(ME.serial)}</span> (class ${ME.cls})` : ''}.</p><p class="hint">Synthetic demo data. Up for ${st.body.uptimeSec} s.</p>`)}</div></details></div>`;

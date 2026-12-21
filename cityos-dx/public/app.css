@@ -207,6 +207,20 @@ details.sys{margin-top:16px}details.sys summary{cursor:pointer;color:var(--muted
 .om-who span{color:var(--muted);font-size:.85rem}
 @media (max-width:900px){.om-grid{grid-template-columns:1fr}.om-ml{height:60vh}.om-side{max-height:none}}
 .om-c-red{background:#e5484d}.om-c-amber{background:#f5a524}.om-c-alert{background:#3b82f6}.om-c-inc{background:#a78bfa}.om-c-sensor{background:#7c8a9a}
+
+/* City lifelines (display only) */
+.ll-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ll{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r);border:1px solid var(--line);border-left-width:6px;background:var(--panel)}
+.ll b{font-size:.85rem}.ll span{font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em}.ll small{color:var(--muted);font-size:.75rem}
+.ll-grey{border-left-color:#8b95a1}.ll-grey span{color:var(--muted)}
+.ll-red{border-left-color:#e5484d}.ll-red span{color:#e5484d}
+.ll-yellow{border-left-color:#f5a524}.ll-yellow span{color:#c98a00}
+.ll-green{border-left-color:#30a46c}.ll-green span{color:#30a46c}
+.ll-note{margin:6px 0 0}
+.ll-tag{display:inline-block;font-size:.7rem;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:4px;background:var(--soft);color:var(--muted);border:1px solid var(--line);vertical-align:middle}
+.ll-tag.hz{font-style:italic}
+#om-ll{margin-bottom:10px}#om-ll .ll small{display:none}
+#om-ll .ll-strip{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}#om-ll .ll{padding:6px 8px}
 /* Incident workflow screen */
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--accent,inherit);text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 ul.clist,ul.ctasks{list-style:none;margin:.5rem 0;padding:0}

@@ -73,6 +73,8 @@ Latest alerts raised by analytics, and the monthly report: API use, alerts by do
 
 One screen for the control room. The map shows today's alerts where they happened (at the sensor that raised them, or inside their zone), the demo sensors, and the 52 past Kanpur incidents (real events from news reports, at the approximate centre of a locality). Switch each layer on or off above the map. Pick an alert or a point: the side panel shows what it is and, from the SCOS link register, which departments acted next when the same failure happened before, with the link and how many past incidents back it. Alerts with no matching link (for example air quality) get no suggestion. Suggestions only: nothing is sent to any department. With a street map file on the server the map shows real streets; without one it shows the synthetic demo zones. Alerts refresh every minute.
 
+**City lifelines.** The Today screen and the control-room map also show eight coloured boxes, one for each of FEMA's community lifelines (safety and security; food, water to drink, shelter; health and medical; energy; communications; transportation; hazardous materials; water systems). Grey: no data feed yet. Red: a red alert in the last 24 hours. Yellow: other alerts. Green: data coming in and no alert. Each "who acts next" step carries its lifeline. This is display only: the SCOS links, incidents and trace are the same as before. With demo data the colours come from demo alerts.
+
 ## 6c. Incidents (control room and departments; our addition, pilot feature)
 
 The workflow is report, assign, update, resolve and close.

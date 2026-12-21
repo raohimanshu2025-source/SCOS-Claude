@@ -12,6 +12,8 @@ This manual is for the people who use the console: the DX administrator, data of
 
 Your account is linked to your X.509 certificate. Everything you do in the console is done as that certificate holder and is written to the signed audit log. Computer systems (apps, resource servers) do not use the console; they call the same API with their certificate over TLS.
 
+**Hindi (our addition):** press *हिंदी* at the top right to see the whole console in Hindi; press *English* to go back. Menus, headings, buttons, form labels and hints change; data stays as recorded (department and sensor names, alert texts, ids and codes).
+
 ## 2. Screens by role
 
 | Screen | Admin | Data officer | Consumer | ICCC operator | Auditor | Analytics provider |
@@ -22,6 +24,7 @@ Your account is linked to your X.509 certificate. Everything you do in the conso
 | Provider console | | yes | | | | |
 | City intelligence | yes | yes | yes | yes | yes | yes, and plug in analytics |
 | ICCC dashboard | yes | | | yes | yes | |
+| Incidents (our addition) | view | own department tasks | own department tasks (staff) | yes (report, assign, close) | view | |
 | SCOS tasks (our addition) | view | | | yes (decide) | view | |
 | Certificates and trust | yes (decide) | | | | yes (view) | |
 | Operations and audit | yes | | | | yes (view) | |
@@ -71,6 +74,14 @@ Latest alerts raised by analytics, and the monthly report: API use, alerts by do
 One screen for the control room. The map shows today's alerts where they happened (at the sensor that raised them, or inside their zone), the demo sensors, and the 52 past Kanpur incidents (real events from news reports, at the approximate centre of a locality). Switch each layer on or off above the map. Pick an alert or a point: the side panel shows what it is and, from the SCOS link register, which departments acted next when the same failure happened before, with the link and how many past incidents back it. Alerts with no matching link (for example air quality) get no suggestion. Suggestions only: nothing is sent to any department. With a street map file on the server the map shows real streets; without one it shows the synthetic demo zones. Alerts refresh every minute.
 
 **City lifelines.** The Today screen and the control-room map also show eight coloured boxes, one for each of FEMA's community lifelines (safety and security; food, water to drink, shelter; health and medical; energy; communications; transportation; hazardous materials; water systems). Grey: no data feed yet. Red: a red alert in the last 24 hours. Yellow: other alerts. Green: data coming in and no alert. Each "who acts next" step carries its lifeline. This is display only: the SCOS links, incidents and trace are the same as before. With demo data the colours come from demo alerts.
+
+## 6c. Incidents (control room and departments; our addition, pilot feature)
+
+The workflow is report, assign, update, resolve and close.
+- **Control room (ICCC operator):** *Report an incident* with a short title, area, priority and the service that failed first. SCOS lists the departments in the order the failure may reach them. This list is a suggestion: press *Assign* for the ones you want, or pick another department. Press *Mark resolved* when the work is over (a note is needed if some tasks are still open), then *Close incident*. *Reopen* needs a reason.
+- **Departments (officer or staff login of that department):** see only the incidents that have a task for your department. Press *Acknowledge*, then *Working*, *Add note* or *Done*.
+- **Time limits:** high priority = acknowledge in 30 min and finish in 4 h, medium = 2 h and 24 h, low = 8 h and 72 h (demo values; a city sets its own in its SOPs). A task past its limit shows *late to acknowledge* or *overdue*.
+- **Auditor and visitor logins** can read everything but cannot change anything. Every step goes to the signed audit log. Nothing is sent outside the system, and these incidents are never added to the dependency map.
 
 ## 7a. SCOS tasks (ICCC operator; our addition)
 

@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const J = o => JSON.stringify(o, null, 2);
-let ME = null, CSRF = null, VIEW = 'home', ACC = null;
+let ME = null, CSRF = null, VIEW = sessionStorage.getItem('dx-view') || 'home', ACC = null;
 
 async function api(method, url, body, headers = {}) {
   const h = { ...headers };
@@ -51,6 +51,7 @@ function paintHeat(root) { root.querySelectorAll("[data-n]").forEach(g => { g.st
 const SCREENS = [
   ['home', 'Today', 'all'],
   ['opsmap', 'Control-room map', 'all'],
+  ['cases', 'Incidents', 'operator admin auditor provider consumer'],
   ['scos', 'SCOS tasks', 'operator admin auditor'],
   ['catalogue', 'Catalogue', 'all'],
   ['access', 'Data access', 'all'],
@@ -66,11 +67,15 @@ const SCREENS = [
 ];
 
 async function boot() {
+  window.consoleHi?.start(); // Hindi for the console when the officer picked it (i18n-hi.js)
   const r = await api('GET', '/auth/v1/me');
   ME = r.body.principal; CSRF = r.body.csrf; ACC = r.body.account || null;
   if (ME.role === 'anonymous') return loginScreen();
   $('#who').innerHTML = `${ME.readOnly ? '<span class="ro-tag">Read-only visitor login: look at any screen; nothing can be changed</span><br>' : ''}${esc(r.body.account?.display_name || ME.email)} · ${esc(ME.visitor ? 'visitor' : ME.role)}${ME.cls ? ' · class ' + ME.cls + ' certificate' : ''}<br><button class="btn sm" id="logout">Log out</button>`;
   $('#logout').onclick = async () => { await api('POST', '/auth/v1/logout', {}); location.reload(); };
+  // English or Hindi for the whole console. Data (names, alert texts, ids) stays as recorded.
+  $('#who').insertAdjacentHTML('beforeend', ` <button class="btn sm" id="lang" lang="${window.consoleHi?.on() ? 'en' : 'hi'}" data-no-hi>${window.consoleHi?.on() ? 'English' : 'हिंदी'}</button>`);
+  $('#lang').onclick = () => { window.consoleHi.set(!window.consoleHi.on()); sessionStorage.setItem('dx-view', VIEW); location.reload(); };
   // BIS / City OS requirement codes on each card help auditors and developers; officers see them only when asked.
   $('#who').insertAdjacentHTML('beforeend', ' <button class="btn sm" id="refs"></button>');
   const refs = on => { document.body.classList.toggle('show-refs', on); const b = $('#refs'); b.textContent = (on ? 'Hide' : 'Show') + ' document references'; b.setAttribute('aria-pressed', String(on)); };
@@ -78,16 +83,17 @@ async function boot() {
   $('#refs').onclick = () => { const on = !document.body.classList.contains('show-refs'); localStorage.setItem('dx-refs', on ? '1' : '0'); refs(on); };
   if (r.body.account?.must_change) return passwordScreen();
   const nav = $('#nav');
+  if (!SCREENS.some(s => s[0] === VIEW && (s[2] === 'all' || s[2].split(' ').includes(ME.role)))) VIEW = 'home';
   nav.innerHTML = SCREENS.filter(s => s[2] === 'all' || s[2].split(' ').includes(ME.role)).map(([k, t]) => `<button data-v="${k}"${k === VIEW ? ' aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   nav.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { VIEW = b.dataset.v; nav.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); show(); } };
   show();
 }
 function go(view, sc) { VIEW = view; const m = $('#main'); if (sc) m.dataset.sc = sc; $('#nav').querySelectorAll('button').forEach(x => (x.dataset.v === view ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); show(); }
-function show() { const m = $('#main'); m.innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[VIEW] || VIEWS.home)(m).catch(e => { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
+function show() { const m = $('#main'); sessionStorage.setItem('dx-view', VIEW); if (window.consoleHi?.on() && !m.dataset.lang) m.dataset.lang = 'hi'; m.innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[VIEW] || VIEWS.home)(m).catch(e => { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
 
 function loginScreen() {
   $('#nav').innerHTML = '';
-  $('#main').innerHTML = `<div class="login">${card('Officer login', `<form id="lf" class="col"><label class="f">Username<input name="username" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Log in</button><p id="le" class="err"></p></form><p class="hint">API clients use their X.509 certificate over TLS instead of a password. The public status page and catalogue search need no login: <a href="/status/v1">status JSON</a>.</p>`)}</div>`;
+  $('#main').innerHTML = `<div class="login"><h2 class="sr-only">Sign in</h2>${card('Officer login', `<form id="lf" class="col"><label class="f">Username<input name="username" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Log in</button><p id="le" class="err"></p></form><p class="hint">API clients use their X.509 certificate over TLS instead of a password. The public status page and catalogue search need no login: <a href="/status/v1">status JSON</a>.</p>`)}</div>`;
   $('#lf').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); const r = await api('POST', '/auth/v1/login', { username: f.get('username'), password: f.get('password') }); if (!r.ok) { $('#le').textContent = r.body.error; return; } location.reload(); };
 }
 function passwordScreen() {
@@ -152,6 +158,57 @@ const VIEWS = {
   },
 
   // One map for the control room, with alerts, sensors and past incidents (public/ops-map.js; our addition).
+  // Incident workflow (our addition, pilot feature): report -> assign departments -> departments update -> resolve -> close.
+  // The control room sees every incident; a department officer or staff member sees the incidents with a task for them.
+  async cases(m) {
+    const isOp = ME.role === 'operator', st = m.dataset.cst || 'active';
+    const [ls, sv, dp] = await Promise.all([api('GET', '/scos/v1/cases?status=' + st), isOp ? api('GET', '/scos/v1/services') : null, isOp ? api('GET', '/scos/v1/case-departments') : null]);
+    const head = `<div class="view-head"><h2>Incidents <span class="pill demo">pilot feature</span></h2><p>${isOp ? 'Report an incident, pick the service that failed first, and assign departments. SCOS suggests the departments in the order the failure may reach them; <b>you decide</b> whom to assign.' : ME.orgId ? 'Incidents with a task for your department. Acknowledge each task, post updates, and mark it done. The control room resolves and closes the incident.' : 'The record of incidents and department tasks (read only).'} Every step is written to the signed audit log. Nothing is sent outside this system, and incidents here are never added to the dependency map.</p></div>`;
+    if (!ls.ok) { m.innerHTML = `<div class="view">${head}${card('Not available', `<p class="hint">${esc(ls.body.error || 'This login has no department, so it has no incidents to show.')}</p>`)}</div>`; return; }
+    const L = ls.body, stageCls = { reported: 'pending', assigned: 'pending', 'in progress': 'info', 'tasks done': 'ok', resolved: 'ok', closed: 'muted' };
+    const taskCls = { assigned: 'pending', acknowledged: 'info', working: 'info', done: 'ok' };
+    const pri = { high: 'bad', medium: 'pending', low: 'muted' };
+    const pick = L.find(x => x.id === m.dataset.case) || L[0];
+    const filt = `<div class="row" role="group" aria-label="Which incidents">${[['active', 'Open and resolved'], ['closed', 'Closed'], ['all', 'All']].map(([k, t]) => `<button class="btn sm${k === st ? ' primary' : ''}" data-cst="${k}" aria-pressed="${k === st}">${t}</button>`).join('')}</div>`;
+    const list = L.length ? `<ul class="clist">${L.map(x => `<li${x.id === pick?.id ? ' class="sel"' : ''}><button class="linkbtn" data-case="${esc(x.id)}"><b>${esc(x.id)}</b> ${esc(x.title)}</button><span class="cmeta">${pill(x.priority, pri[x.priority])} ${pill(x.stage, stageCls[x.stage])} <span>${x.tasks.length - x.open} of ${x.tasks.length} ${ME.orgId && !isOp ? 'of your tasks ' : 'tasks '}done</span>${x.late ? ' ' + pill(x.late + ' late', 'bad') : ''} <span class="hint" title="${esc(x.ts)}">${x.area ? esc(x.area) + ' · ' : ''}${esc(ist(x.ts))}</span></span></li>`).join('')}</ul>` : `<p class="hint">${st === 'closed' ? 'No closed incidents yet.' : isOp ? 'No open incidents. Report one with the form above.' : 'No open incidents for your department.'}</p>`;
+    const svc = sv?.ok ? sv.body : [];
+    const form = isOp ? card('Report an incident', `<details${L.length ? '' : ' open'}><summary>New incident</summary><form id="cf" class="col">
+      <div class="row"><label class="f">Short title<input name="title" required maxlength="160" size="38" placeholder="e.g. Feeder trip stops water pumping"></label><label class="f">Area<input name="area" maxlength="120" placeholder="e.g. Kidwai Nagar"></label>
+      <label class="f">Priority<select name="priority"><option value="high">High: acknowledge in 30 min, finish in 4 h</option><option value="medium" selected>Medium: acknowledge in 2 h, finish in 24 h</option><option value="low">Low: acknowledge in 8 h, finish in 72 h</option></select></label></div>
+      <label class="f">First failed service<select name="start" required>${svc.map(x => `<option value="${esc(x.code)}">${esc(x.name)} (${esc(x.code)})</option>`).join('')}</select></label>
+      <label class="f">What happened<textarea name="description" required maxlength="2000" rows="3"></textarea></label>
+      <label class="f">Source (caller, field report, news)<input name="source" maxlength="300"></label>
+      <button class="btn primary" type="submit">Report incident</button></form></details>`) : '';
+    let detail = '';
+    if (pick) {
+      const d = (await api('GET', '/scos/v1/case?id=' + encodeURIComponent(pick.id))).body, open = d.status === 'open';
+      const mayTask = t => open && t.status !== 'done' && !ME.readOnly && (isOp || (ME.orgId === t.org && ['provider', 'consumer'].includes(ME.role)));
+      const tasks = d.tasks.length ? `<ul class="ctasks">${d.tasks.map(t => `<li${ME.orgId === t.org ? ' class="mine"' : ''}><div><b>${esc(t.departmentShort)}</b> ${pill(t.status, taskCls[t.status])}${t.late ? ' ' + pill(t.late, 'bad') : ''}<br><span class="hint">${t.suggested ? 'SCOS suggestion' : 'assigned by the control room'}${t.via ? ', link ' + esc(t.via) : ''} · acknowledge by ${esc(ist(t.ack_due))}, finish by ${esc(ist(t.done_due))}</span></div>${mayTask(t) ? `<div class="row">${t.status === 'assigned' ? `<button class="btn primary sm" data-ta="acknowledge" data-t="${t.id}">Acknowledge</button>` : ''}${t.status !== 'working' ? `<button class="btn sm" data-ta="working" data-t="${t.id}">Working</button>` : ''}<button class="btn sm" data-ta="done" data-t="${t.id}">Done</button><button class="btn sm" data-ta="note" data-t="${t.id}">Add note</button></div>` : ''}</li>`).join('')}</ul>` : '<p class="hint">No department assigned yet.</p>';
+      const sug = isOp && open && d.suggestions.length ? `<h4>SCOS suggestion: who acts next</h4><ol class="sug">${d.suggestions.map(s => `<li><b>${esc(s.department)}</b> <span class="hint">${s.step === 0 ? 'first failure' : 'step ' + s.step}: ${esc(s.serviceName)}${s.via ? ' via ' + esc(s.via) : ''}</span> ${s.assigned ? pill('assigned', 'ok') : `<button class="btn sm" data-as="${esc(s.org)}">Assign</button>`}</li>`).join('')}</ol><p class="hint">From the frozen dependency map (links seen in 2 or more past incidents, evidence C1). A suggestion only.</p>` : '';
+      const other = isOp && open && dp?.ok ? `<div class="row"><label class="f">Assign another department<select id="cao">${dp.body.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label><button class="btn sm" id="caob">Assign</button></div>` : '';
+      const ctl = isOp ? `<div class="row">${open ? '<button class="btn primary sm" data-cs="resolve">Mark resolved</button>' : d.status === 'resolved' ? '<button class="btn primary sm" data-cs="close">Close incident</button> <button class="btn sm" data-cs="reopen">Reopen</button>' : '<button class="btn sm" data-cs="reopen">Reopen</button>'}</div>` : '';
+      const kind = { reported: 'Reported', assigned: 'Assigned', acknowledge: 'Acknowledged', working: 'Working', done: 'Task done', note: 'Note', resolved: 'Resolved', closed: 'Closed', reopened: 'Reopened' };
+      const log = `<ol class="timeline">${d.updates.map(u => `<li><span class="hint" title="${esc(u.ts)}">${esc(ist(u.ts))}</span> <b>${esc(kind[u.kind] || u.kind)}</b> · ${esc(u.actor)}${u.text ? `<br>${esc(u.text)}` : ''}</li>`).join('')}</ol>`;
+      detail = card(`${d.id} · ${d.title}`, `<p>${pill(d.stage, stageCls[d.stage])} ${pill(d.priority + ' priority', pri[d.priority])} <span class="hint">${esc(d.sla)}</span></p><p>${esc(d.description)}</p><p class="hint">First failed service: ${esc(d.start)}${d.area ? ' · ' + esc(d.area) : ''}${d.source ? ' · source: ' + esc(d.source) : ''} · reported by ${esc(d.reported_by)}, ${esc(ist(d.ts))}</p>
+        <h4>Department tasks</h4>${tasks}${sug}${other}${ctl}<h4>What happened so far</h4>${log}`);
+    }
+    m.innerHTML = `<div class="view">${head}${form}${card('Incident list', filt + list)}${detail}</div>`;
+    const again = () => VIEWS.cases(m);
+    m.querySelectorAll('[data-cst]').forEach(b => (b.onclick = () => { m.dataset.cst = b.dataset.cst; delete m.dataset.case; again(); }));
+    m.querySelectorAll('[data-case]').forEach(b => (b.onclick = () => { m.dataset.case = b.dataset.case; again(); }));
+    const post = async (url, body, okMsg) => { const r = await api('POST', url, body); if (!r.ok) return toast(r.body.error || 'Not saved'); toast(okMsg); if (r.body.id) m.dataset.case = r.body.id; again(); };
+    const cf = $('#cf', m); if (cf) cf.onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(cf)); m.dataset.cst = 'active'; post('/scos/v1/cases', f, 'Incident reported. Assign departments below.'); };
+    m.querySelectorAll('[data-as]').forEach(b => (b.onclick = () => post('/scos/v1/case/assign', { id: pick.id, org: b.dataset.as }, 'Department assigned')));
+    const ob = $('#caob', m); if (ob) ob.onclick = () => post('/scos/v1/case/assign', { id: pick.id, org: $('#cao', m).value }, 'Department assigned');
+    m.querySelectorAll('[data-ta]').forEach(b => (b.onclick = () => {
+      const a = b.dataset.ta, n = a === 'acknowledge' ? '' : prompt(a === 'note' ? 'Update for the control room' : 'Note (optional)'); if (n === null || (a === 'note' && !n.trim())) return;
+      post('/scos/v1/case/task', { task: Number(b.dataset.t), action: a, note: n }, 'Saved');
+    }));
+    m.querySelectorAll('[data-cs]').forEach(b => (b.onclick = () => {
+      const a = b.dataset.cs, n = prompt(a === 'reopen' ? 'Why reopen?' : a === 'resolve' ? 'Note (needed if some tasks are not done)' : 'Closing note (optional)'); if (n === null) return;
+      post('/scos/v1/case/status', { id: pick.id, action: a, note: n }, a === 'resolve' ? 'Incident resolved' : a === 'close' ? 'Incident closed' : 'Incident reopened');
+    }));
+  },
   async opsmap(m) {
     if (!window.opsMap) { m.innerHTML = '<p class="err">The map script did not load.</p>'; return; }
     await window.opsMap.render(m, { ist, csrf: () => CSRF, go, canScos: ['operator', 'admin', 'auditor'].includes(ME.role) });

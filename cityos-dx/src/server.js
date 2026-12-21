@@ -33,6 +33,7 @@ import { makeAmqp } from './dx/amqp.js';
 import { checkReplicaAuth } from './ha/replica.js';
 import { checkIncidents, checkLinks } from './ops/register-seal.js';
 import { makeScos, scosOpenapi } from './scos/scos.js';
+import { makeCases } from './scos/cases.js';
 import { makeMapTiles } from './ops/map-tiles.js';
 import { makeStreetMap } from './ops/street-map.js';
 import { HttpError, fail, need, readBody, iso } from './util.js';
@@ -68,6 +69,8 @@ export function createApp(overrides = {}) {
   parts.citizenAlerts = citizenAlerts;
   const scos = makeScos({ db, audit, catalogue, resource }); // SCOS research layer (our addition, on top of the City OS)
   parts.scos = scos;
+  const cases = makeCases({ db, audit, identity, scos }); // incident workflow (our addition, pilot feature)
+  parts.cases = cases;
 
   const routes = [];
   const READ_ONLY_POST = /^\/(auth\/v1\/(login|logout)|cil\/v1\/(ask|olap|[a-z]+\/[A-Za-z]+)|scos\/v1\/trace)$/;
@@ -249,6 +252,15 @@ export function createApp(overrides = {}) {
   R('GET', '/scos/v1/openapi', () => scosOpenapi());
   R('GET', '/scos/v1/incidents', c => scos.incidents(c.p));
   R('GET', '/scos/v1/incident', c => scos.incident(c.p, c.query));
+  // Incident workflow (our addition): report -> assign -> department updates -> resolve -> close.
+  R('GET', '/scos/v1/cases/about', () => cases.about());
+  R('GET', '/scos/v1/case-departments', c => cases.departments(c.p));
+  R('GET', '/scos/v1/cases', c => cases.list(c.p, c.query));
+  R('POST', '/scos/v1/cases', c => { c.status = 201; return cases.create(c.p, c.body); });
+  R('GET', '/scos/v1/case', c => cases.get(c.p, c.query));
+  R('POST', '/scos/v1/case/assign', c => cases.assign(c.p, c.body));
+  R('POST', '/scos/v1/case/task', c => cases.task(c.p, c.body));
+  R('POST', '/scos/v1/case/status', c => cases.status(c.p, c.body));
 
   // ---- operations ----
   R('GET', '/status/v1', c => ops.status(Math.min(24 * 30, Number(c.query.hours) || 24)));
@@ -386,7 +398,7 @@ export function createApp(overrides = {}) {
       const out = await hit.r.fn(c, hit.m);
       if (c.stream) return;
       if (c.raw) { res.writeHead(c.raw.status || 200, { 'content-type': c.raw.type, ...(c.raw.headers || {}) }); return res.end(c.raw.body); }
-      status = c.status || 200; send(res, status, out ?? { ok: true });
+      status = c.status || 200; send(res, status, out ?? { ok: true }, req);
     } catch (e) {
       status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
@@ -399,7 +411,15 @@ export function createApp(overrides = {}) {
       if (cfg.logRequests) console.log(`${iso(Date.now())} ${req.method} ${url.pathname} ${status} ${Math.round(performance.now() - t0)}ms`);
     }
   }
-  function send(res, status, obj) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }
+  // JSON answers over 1.5 KB are gzip-compressed when the client accepts it (big lists such as the catalogue search
+  // shrink about ten times; faster on slow office and mobile networks).
+  function send(res, status, obj, req) {
+    const body = JSON.stringify(obj), head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'accept-encoding' };
+    if (req && body.length > 1536 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+      const z = zlib.gzipSync(body, { level: 6 }); res.writeHead(status, { ...head, 'content-encoding': 'gzip', 'content-length': z.length }); return res.end(z);
+    }
+    res.writeHead(status, head); res.end(body);
+  }
   function serveStatic(p, req, res) {
     const rel = p === '/' ? 'index.html' : p === '/console' ? 'console.html' : decodeURIComponent(p).replace(/^\/+/, '');
     const file = path.resolve(cfg.staticDir, rel);

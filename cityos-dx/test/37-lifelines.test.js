@@ -47,7 +47,7 @@ test('the trace itself is unchanged: same links and order as before this display
 });
 
 test('shown on Today and the control-room map, honestly labelled, CSP-safe', () => {
-  assert.match(file('public/console.html'), /<script src="\/lifelines\.js" defer><\/script>\n<script src="\/app\.js" defer><\/script>/);
+  assert.match(file('public/console.html'), /<script src="\/lifelines\.js" defer><\/script>\n(<script src="\/[\w-]+\.js" defer><\/script>\n)*<script src="\/app\.js" defer><\/script>/, 'lifelines.js loads before app.js');
   assert.match(file('public/app.js'), /card\('City lifelines', window\.lifelines\.strip\(window\.lifelines\.status\(alerts, feeds\)\)\)/);
   assert.match(file('public/ops-map.js'), /window\.lifelines\.tag\(c\)/);
   assert.match(src, /Display only, from today's demo alerts; it changes nothing in the SCOS method or links\./);

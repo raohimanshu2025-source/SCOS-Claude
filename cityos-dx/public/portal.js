@@ -395,7 +395,7 @@ const KIND_ICON = { flood: 'flood', water: 'water', power: 'bolt', traffic: 'car
 function renderCityAlerts() {
   const L = D.cityAlerts, lvl = { warning: 'bad', advisory: 'warn', info: 'info' };
   $('#calerts').innerHTML = `<p class="muted small">${esc(t('caNote'))}</p>` + (L.length
-    ? L.map(a => `<article class="calert ${lvl[a.level] || 'info'}" role="status"><div class="calert-i">${icon(KIND_ICON[a.kind] || 'megaphone')}</div><div><p class="calert-h"><span class="badge ${lvl[a.level] || 'info'}">${esc(t('lvl_' + a.level))}</span> <b>${esc(LANG === 'hi' && a.titleHi ? a.titleHi : a.title)}</b></p><p>${esc(LANG === 'hi' && a.messageHi ? a.messageHi : a.message)}</p><p class="muted small">${esc(t('caArea'))}: ${esc(a.area)} · ${esc(t('caFrom'))}: ${esc(a.department)} · ${esc(t('caApproved'))} ${esc(fmtDT(a.approvedAt))}${a.expiresAt ? ` · ${esc(t('caUntil'))} ${esc(fmtDT(a.expiresAt))}` : ''}</p></div></article>`).join('')
+    ? L.map(a => `<article class="calert ${lvl[a.level] || 'info'}"><div class="calert-i">${icon(KIND_ICON[a.kind] || 'megaphone')}</div><div><p class="calert-h"><span class="badge ${lvl[a.level] || 'info'}">${esc(t('lvl_' + a.level))}</span> <b>${esc(LANG === 'hi' && a.titleHi ? a.titleHi : a.title)}</b></p><p>${esc(LANG === 'hi' && a.messageHi ? a.messageHi : a.message)}</p><p class="muted small">${esc(t('caArea'))}: ${esc(a.area)} · ${esc(t('caFrom'))}: ${esc(a.department)} · ${esc(t('caApproved'))} ${esc(fmtDT(a.approvedAt))}${a.expiresAt ? ` · ${esc(t('caUntil'))} ${esc(fmtDT(a.expiresAt))}` : ''}</p></div></article>`).join('')
     : `<div class="alert ok" role="status"><span aria-hidden="true">✓</span><div>${esc(t('caNone'))}</div></div>`);
 }
 
@@ -472,7 +472,16 @@ function renderMap() {
     if (!box.querySelector('.ml-map')) box.innerHTML = `<p class="map-tip" id="maptip" aria-live="polite" data-hint="1"></p>`;
     if ($('#maptip').dataset.hint) $('#maptip').textContent = t('tapHint'); // follows the language until a point is picked
     box.dataset.label = t('mapTitle');
-    window.streetMap.draw(box, D.info.streetMap, pts, D.zones, text => { delete $('#maptip').dataset.hint; $('#maptip').textContent = text; });
+    // The map library is large: load it only when the map comes near the screen (faster first paint on phones).
+    const args = [box, D.info.streetMap, pts, D.zones, text => { delete $('#maptip').dataset.hint; $('#maptip').textContent = text; }];
+    if (box.dataset.seen === '1' || !('IntersectionObserver' in window)) window.streetMap.draw(...args);
+    else {
+      box._smArgs = args;
+      if (!box._smIo) {
+        box._smIo = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; box._smIo.disconnect(); box.dataset.seen = '1'; window.streetMap.draw(...box._smArgs); }, { rootMargin: '600px' });
+        box._smIo.observe(box);
+      }
+    }
   } else {
     const { W, H, X, Y } = F;
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('mapTitle'))}">` + F.base;

@@ -9,7 +9,7 @@
     'ICCC console': 'ICCC कंसोल', 'demo': 'डेमो', 'Log out': 'लॉग आउट', 'Show document references': 'दस्तावेज़ संदर्भ दिखाएँ', 'Hide document references': 'दस्तावेज़ संदर्भ छिपाएँ',
     'City OS Data Exchange Console · from the BIS data exchange draft (2019) and the City OS paper (2023)': 'सिटी OS डेटा एक्सचेंज कंसोल · BIS डेटा एक्सचेंज ड्राफ़्ट (2019) और सिटी OS पेपर (2023) पर आधारित',
     'Research prototype with synthetic demo data. Not an official, certified or live city system.': 'शोध प्रोटोटाइप, बनावटी डेमो डेटा के साथ। यह कोई आधिकारिक, प्रमाणित या चालू शहरी सिस्टम नहीं है।',
-    'Officer login': 'अधिकारी लॉगिन', 'Username': 'यूज़रनेम', 'Password': 'पासवर्ड', 'Log in': 'लॉग इन', 'Set a new password': 'नया पासवर्ड बनाएँ', 'Current password': 'मौजूदा पासवर्ड', 'New password': 'नया पासवर्ड', 'Change password': 'पासवर्ड बदलें',
+    'Officer login': 'अधिकारी लॉगिन', 'Sign in': 'साइन इन', 'Username': 'यूज़रनेम', 'Password': 'पासवर्ड', 'Log in': 'लॉग इन', 'Set a new password': 'नया पासवर्ड बनाएँ', 'Current password': 'मौजूदा पासवर्ड', 'New password': 'नया पासवर्ड', 'Change password': 'पासवर्ड बदलें',
     'Loading…': 'लोड हो रहा है…', 'Nothing to show.': 'दिखाने के लिए कुछ नहीं।',
     'Today': 'आज', 'Control-room map': 'कंट्रोल रूम नक्शा', 'Incidents': 'घटनाएँ', 'SCOS tasks': 'SCOS कार्य', 'Catalogue': 'कैटलॉग', 'Data access': 'डेटा एक्सेस',
     'Provider console': 'प्रदाता कंसोल', 'Camera video': 'कैमरा वीडियो', 'City intelligence': 'सिटी इंटेलिजेंस', 'ICCC dashboard': 'ICCC डैशबोर्ड', 'Citizen alerts': 'नागरिक अलर्ट',

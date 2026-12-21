@@ -9,7 +9,7 @@
 Object.assign(T.en, {
   findBtn: 'Search', kpPh: 'Search sections, datasets, departments, past incidents…', kpFoot: '↑ ↓ to move · Enter to open · Esc to close', kpNone: 'Nothing found.',
   kSec: 'Section', kData: 'Dataset', kDept: 'Department', kInc: 'Past incident', kPlace: 'Place',
-  bnHome: 'Home', bnReport: 'Report', bnPast: 'Past', thAuto: 'Auto', thLight: 'Light', thDark: 'Dark',
+  bnHome: 'Home', bnReport: 'Report', bnPast: 'Past', thAuto: 'Auto', thLight: 'Light', thDark: 'Dark', thName: 'Colour theme:',
   showAllN: 'Show all {n}', dashMore: 'Show all {n} dashboards', dashLess: 'Show fewer dashboards',
   lmWhere: 'show where it is', lmApprox: 'Approximate location', lmShow: 'Show on the city map', lmDrawn: 'Drawing made for this site, not a photo.',
   lmD_iit: 'Indian Institute of Technology campus in Kalyanpur, in the north-west of the city.',
@@ -35,7 +35,7 @@ Object.assign(T.en, {
 Object.assign(T.hi, {
   findBtn: 'खोजें', kpPh: 'भाग, डेटासेट, विभाग, पिछली घटनाएँ खोजें…', kpFoot: '↑ ↓ चुनें · Enter खोलें · Esc बंद करें', kpNone: 'कुछ नहीं मिला।',
   kSec: 'भाग', kData: 'डेटासेट', kDept: 'विभाग', kInc: 'पिछली घटना', kPlace: 'स्थान',
-  bnHome: 'मुख्य', bnReport: 'शिकायत', bnPast: 'पिछली', thAuto: 'अपने-आप', thLight: 'हल्का', thDark: 'गहरा',
+  bnHome: 'मुख्य', bnReport: 'शिकायत', bnPast: 'पिछली', thAuto: 'अपने-आप', thLight: 'हल्का', thDark: 'गहरा', thName: 'रंग थीम:',
   showAllN: 'सभी {n} दिखाएँ', dashMore: 'सभी {n} डैशबोर्ड दिखाएँ', dashLess: 'कम डैशबोर्ड दिखाएँ',
   lmWhere: 'कहाँ है, देखें', lmApprox: 'अनुमानित स्थान', lmShow: 'शहर के नक्शे पर दिखाएँ', lmDrawn: 'इस साइट के लिए बनाया गया चित्र, फ़ोटो नहीं।',
   lmD_iit: 'कल्याणपुर में भारतीय प्रौद्योगिकी संस्थान का परिसर, शहर के उत्तर-पश्चिम में।',

@@ -398,7 +398,7 @@ export function createApp(overrides = {}) {
       const out = await hit.r.fn(c, hit.m);
       if (c.stream) return;
       if (c.raw) { res.writeHead(c.raw.status || 200, { 'content-type': c.raw.type, ...(c.raw.headers || {}) }); return res.end(c.raw.body); }
-      status = c.status || 200; send(res, status, out ?? { ok: true });
+      status = c.status || 200; send(res, status, out ?? { ok: true }, req);
     } catch (e) {
       status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
@@ -411,7 +411,15 @@ export function createApp(overrides = {}) {
       if (cfg.logRequests) console.log(`${iso(Date.now())} ${req.method} ${url.pathname} ${status} ${Math.round(performance.now() - t0)}ms`);
     }
   }
-  function send(res, status, obj) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }
+  // JSON answers over 1.5 KB are gzip-compressed when the client accepts it (big lists such as the catalogue search
+  // shrink about ten times; faster on slow office and mobile networks).
+  function send(res, status, obj, req) {
+    const body = JSON.stringify(obj), head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'accept-encoding' };
+    if (req && body.length > 1536 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+      const z = zlib.gzipSync(body, { level: 6 }); res.writeHead(status, { ...head, 'content-encoding': 'gzip', 'content-length': z.length }); return res.end(z);
+    }
+    res.writeHead(status, head); res.end(body);
+  }
   function serveStatic(p, req, res) {
     const rel = p === '/' ? 'index.html' : p === '/console' ? 'console.html' : decodeURIComponent(p).replace(/^\/+/, '');
     const file = path.resolve(cfg.staticDir, rel);

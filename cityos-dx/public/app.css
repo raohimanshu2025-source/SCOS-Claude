@@ -218,3 +218,4 @@ ol.sug{margin:.4rem 0 .2rem 1.2rem;padding:0}
 ol.sug li{margin:.3rem 0}
 ol.timeline{list-style:none;margin:.4rem 0;padding:0 0 0 .8rem;border-left:2px solid var(--line)}
 ol.timeline li{margin:.45rem 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

@@ -357,3 +357,7 @@ svg:has(.tile) .zone-l{fill:#33404d;paint-order:stroke;stroke:#fff;stroke-width:
 .ml-focus{background:#d93a2b;color:#fff;font-weight:600;font-size:13px;padding:4px 8px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
 .ml-focus::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#d93a2b}
 .mapsvg .maplibregl-ctrl-attrib{font-size:11px}
+/* The city name is filled in after load; on phones it makes the title two lines. Reserve that space so nothing jumps. */
+#greet-line{min-height:1.5em}
+@media (max-width:560px){.brand-1{min-height:50px}#pulse{min-height:287px}#quick{min-height:294px}}
+@media (min-width:561px){#quick{min-height:120px}}

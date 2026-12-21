@@ -93,7 +93,7 @@ function show() { const m = $('#main'); sessionStorage.setItem('dx-view', VIEW);
 
 function loginScreen() {
   $('#nav').innerHTML = '';
-  $('#main').innerHTML = `<div class="login">${card('Officer login', `<form id="lf" class="col"><label class="f">Username<input name="username" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Log in</button><p id="le" class="err"></p></form><p class="hint">API clients use their X.509 certificate over TLS instead of a password. The public status page and catalogue search need no login: <a href="/status/v1">status JSON</a>.</p>`)}</div>`;
+  $('#main').innerHTML = `<div class="login"><h2 class="sr-only">Sign in</h2>${card('Officer login', `<form id="lf" class="col"><label class="f">Username<input name="username" autocomplete="username" required></label><label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn primary">Log in</button><p id="le" class="err"></p></form><p class="hint">API clients use their X.509 certificate over TLS instead of a password. The public status page and catalogue search need no login: <a href="/status/v1">status JSON</a>.</p>`)}</div>`;
   $('#lf').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); const r = await api('POST', '/auth/v1/login', { username: f.get('username'), password: f.get('password') }); if (!r.ok) { $('#le').textContent = r.body.error; return; } location.reload(); };
 }
 function passwordScreen() {

@@ -17,7 +17,7 @@
   const ago = ts => { const m = Math.round((Date.now() - new Date(ts)) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const level = msg => (/^Red\b/.test(msg) ? 'red' : /^Amber\b/.test(msg) ? 'amber' : 'alert');
 
-  const S = { el: null, ctx: null, info: null, zones: [], sensors: new Map(), incidents: [], alerts: [], pts: [], show: { alert: true, inc: true, sensor: true }, pick: null, map: null, lib: null, timer: null };
+  const S = { el: null, ctx: null, info: null, zones: [], sensors: new Map(), incidents: [], alerts: [], pts: [], show: { alert: true, inc: true, sensor: true }, pick: null, map: null, lib: null, timer: null, feeds: [] };
 
   function centroid(z) { const c = z.boundary.coordinates[0]; const xs = c.map(p => p[0]), ys = c.map(p => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
   function placeAlert(a, k) {
@@ -98,7 +98,8 @@
     const r = await fetch('/scos/v1/trace', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) }, body: JSON.stringify({ start, steps: 2 }) });
     if (!r.ok) return '<p class="hint">SCOS could not trace this service.</p>';
     const t = await r.json(), L = new Map(t.links.map(l => [l.linkId, l]));
-    const rows = t.actions.map(a => { const l = a.via ? L.get(a.via) : null; return `<li class="${l?.crossBoundary ? 'hand' : ''}"><b>${a.order}. ${esc(a.department)}</b><span>${esc(a.serviceName)}${l ? ` · via ${esc(l.linkId)}, seen in ${l.incidents} past incidents${l.crossBoundary ? ' · hand-over' : ''}` : ' · first failure'}</span></li>`; }).join('');
+    const tag = c => (window.lifelines ? window.lifelines.tag(c) : '');
+    const rows = t.actions.map(a => { const l = a.via ? L.get(a.via) : null; return `<li class="${l?.crossBoundary ? 'hand' : ''}"><b>${a.order}. ${esc(a.department)} ${tag(a.service)}</b><span>${esc(a.serviceName)}${l ? ` · via ${esc(l.linkId)}, seen in ${l.incidents} past incidents${l.crossBoundary ? ' · hand-over' : ''}` : ' · first failure'}</span></li>`; }).join('');
     return `<h4>${esc(title)}</h4><ol class="om-who">${rows}</ol><p class="hint">From ${t.incidents.length} past Kanpur incidents in the link register; links seen in 2 or more. Suggestions only: nothing is sent to any department; the control room decides. Research addition, not in the two documents.</p>`;
   }
   async function panel() {
@@ -123,10 +124,12 @@
   function wireList(box) { box.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => pick(b.dataset.id); }); }
   function pick(id) { S.pick = id; redraw(); panel(); const p = S.pts.find(x => x.id === id); if (p && S.map) S.map.easeTo({ center: p.c, zoom: Math.max(S.map.getZoom(), 13) }); }
 
+  // Lifeline colours above the map (public/lifelines.js); display only.
+  function lifelineStrip() { const b = S.el?.querySelector('#om-ll'); if (b && window.lifelines) b.innerHTML = window.lifelines.strip(window.lifelines.status(S.alerts, S.feeds)); }
   async function refresh() {
     if (!S.el?.isConnected) { clearInterval(S.timer); return; }
     const al = await soft(get('/cil/v1/alerts')); if (!al) return;
-    S.alerts = al; S.pts = points(); redraw(); if (!S.pick) panel();
+    S.alerts = al; S.pts = points(); redraw(); lifelineStrip(); if (!S.pick) panel();
     const n = S.el.querySelector('#om-count'); if (n) n.textContent = String(S.pts.filter(p => p.kind === 'alert').length);
   }
 
@@ -148,7 +151,9 @@
           <label><input type="checkbox" data-k="inc" checked> <i class="om-c-inc"></i> Past incidents, real (${n('inc')})</label>
           <label><input type="checkbox" data-k="sensor" checked> <i class="om-c-sensor"></i> Sensors, demo (${n('sensor')})</label>
           <span class="hint">Updates every minute.</span></div>
+        <div id="om-ll"></div>
         <div class="om-grid"><div id="om-map" class="om-map"></div><aside id="om-side" class="om-side card" aria-live="polite"></aside></div></div>`;
+      S.feeds = [...new Set(items.map(i => i.id.split(':')[2]?.split('/')[0]).filter(Boolean))]; lifelineStrip();
       el.querySelectorAll('.om-bar input').forEach(c => { c.onchange = () => { S.show[c.dataset.k] = c.checked; redraw(); }; });
       const box = el.querySelector('#om-map');
       if (S.info && window.WebGLRenderingContext) { try { await streetMap(box); } catch (e) { console.warn('Street map not available, using the drawn map:', e?.message || e); S.map?.remove(); S.map = null; svgMap(box); } } else svgMap(box);

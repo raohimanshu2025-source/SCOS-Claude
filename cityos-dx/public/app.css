@@ -207,3 +207,14 @@ details.sys{margin-top:16px}details.sys summary{cursor:pointer;color:var(--muted
 .om-who span{color:var(--muted);font-size:.85rem}
 @media (max-width:900px){.om-grid{grid-template-columns:1fr}.om-ml{height:60vh}.om-side{max-height:none}}
 .om-c-red{background:#e5484d}.om-c-amber{background:#f5a524}.om-c-alert{background:#3b82f6}.om-c-inc{background:#a78bfa}.om-c-sensor{background:#7c8a9a}
+/* Incident workflow screen */
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--accent,inherit);text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+ul.clist,ul.ctasks{list-style:none;margin:.5rem 0;padding:0}
+ul.clist li,ul.ctasks li{border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;justify-content:space-between}
+ul.clist li.sel{border-color:var(--info);background:var(--info-soft)}
+ul.ctasks li.mine{border-left:4px solid var(--info)}
+.cmeta{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+ol.sug{margin:.4rem 0 .2rem 1.2rem;padding:0}
+ol.sug li{margin:.3rem 0}
+ol.timeline{list-style:none;margin:.4rem 0;padding:0 0 0 .8rem;border-left:2px solid var(--line)}
+ol.timeline li{margin:.45rem 0}

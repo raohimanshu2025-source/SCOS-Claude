@@ -33,6 +33,7 @@ import { makeAmqp } from './dx/amqp.js';
 import { checkReplicaAuth } from './ha/replica.js';
 import { checkIncidents, checkLinks } from './ops/register-seal.js';
 import { makeScos, scosOpenapi } from './scos/scos.js';
+import { makeCases } from './scos/cases.js';
 import { makeMapTiles } from './ops/map-tiles.js';
 import { makeStreetMap } from './ops/street-map.js';
 import { HttpError, fail, need, readBody, iso } from './util.js';
@@ -68,6 +69,8 @@ export function createApp(overrides = {}) {
   parts.citizenAlerts = citizenAlerts;
   const scos = makeScos({ db, audit, catalogue, resource }); // SCOS research layer (our addition, on top of the City OS)
   parts.scos = scos;
+  const cases = makeCases({ db, audit, identity, scos }); // incident workflow (our addition, pilot feature)
+  parts.cases = cases;
 
   const routes = [];
   const READ_ONLY_POST = /^\/(auth\/v1\/(login|logout)|cil\/v1\/(ask|olap|[a-z]+\/[A-Za-z]+)|scos\/v1\/trace)$/;
@@ -249,6 +252,15 @@ export function createApp(overrides = {}) {
   R('GET', '/scos/v1/openapi', () => scosOpenapi());
   R('GET', '/scos/v1/incidents', c => scos.incidents(c.p));
   R('GET', '/scos/v1/incident', c => scos.incident(c.p, c.query));
+  // Incident workflow (our addition): report -> assign -> department updates -> resolve -> close.
+  R('GET', '/scos/v1/cases/about', () => cases.about());
+  R('GET', '/scos/v1/case-departments', c => cases.departments(c.p));
+  R('GET', '/scos/v1/cases', c => cases.list(c.p, c.query));
+  R('POST', '/scos/v1/cases', c => { c.status = 201; return cases.create(c.p, c.body); });
+  R('GET', '/scos/v1/case', c => cases.get(c.p, c.query));
+  R('POST', '/scos/v1/case/assign', c => cases.assign(c.p, c.body));
+  R('POST', '/scos/v1/case/task', c => cases.task(c.p, c.body));
+  R('POST', '/scos/v1/case/status', c => cases.status(c.p, c.body));
 
   // ---- operations ----
   R('GET', '/status/v1', c => ops.status(Math.min(24 * 30, Number(c.query.hours) || 24)));

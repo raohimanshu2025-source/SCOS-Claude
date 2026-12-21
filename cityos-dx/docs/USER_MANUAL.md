@@ -12,6 +12,8 @@ This manual is for the people who use the console: the DX administrator, data of
 
 Your account is linked to your X.509 certificate. Everything you do in the console is done as that certificate holder and is written to the signed audit log. Computer systems (apps, resource servers) do not use the console; they call the same API with their certificate over TLS.
 
+**Hindi (our addition):** press *हिंदी* at the top right to see the whole console in Hindi; press *English* to go back. Menus, headings, buttons, form labels and hints change; data stays as recorded (department and sensor names, alert texts, ids and codes).
+
 ## 2. Screens by role
 
 | Screen | Admin | Data officer | Consumer | ICCC operator | Auditor | Analytics provider |

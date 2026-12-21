@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const J = o => JSON.stringify(o, null, 2);
-let ME = null, CSRF = null, VIEW = 'home', ACC = null;
+let ME = null, CSRF = null, VIEW = sessionStorage.getItem('dx-view') || 'home', ACC = null;
 
 async function api(method, url, body, headers = {}) {
   const h = { ...headers };
@@ -67,11 +67,15 @@ const SCREENS = [
 ];
 
 async function boot() {
+  window.consoleHi?.start(); // Hindi for the console when the officer picked it (i18n-hi.js)
   const r = await api('GET', '/auth/v1/me');
   ME = r.body.principal; CSRF = r.body.csrf; ACC = r.body.account || null;
   if (ME.role === 'anonymous') return loginScreen();
   $('#who').innerHTML = `${ME.readOnly ? '<span class="ro-tag">Read-only visitor login: look at any screen; nothing can be changed</span><br>' : ''}${esc(r.body.account?.display_name || ME.email)} · ${esc(ME.visitor ? 'visitor' : ME.role)}${ME.cls ? ' · class ' + ME.cls + ' certificate' : ''}<br><button class="btn sm" id="logout">Log out</button>`;
   $('#logout').onclick = async () => { await api('POST', '/auth/v1/logout', {}); location.reload(); };
+  // English or Hindi for the whole console. Data (names, alert texts, ids) stays as recorded.
+  $('#who').insertAdjacentHTML('beforeend', ` <button class="btn sm" id="lang" lang="${window.consoleHi?.on() ? 'en' : 'hi'}" data-no-hi>${window.consoleHi?.on() ? 'English' : 'हिंदी'}</button>`);
+  $('#lang').onclick = () => { window.consoleHi.set(!window.consoleHi.on()); sessionStorage.setItem('dx-view', VIEW); location.reload(); };
   // BIS / City OS requirement codes on each card help auditors and developers; officers see them only when asked.
   $('#who').insertAdjacentHTML('beforeend', ' <button class="btn sm" id="refs"></button>');
   const refs = on => { document.body.classList.toggle('show-refs', on); const b = $('#refs'); b.textContent = (on ? 'Hide' : 'Show') + ' document references'; b.setAttribute('aria-pressed', String(on)); };
@@ -79,12 +83,13 @@ async function boot() {
   $('#refs').onclick = () => { const on = !document.body.classList.contains('show-refs'); localStorage.setItem('dx-refs', on ? '1' : '0'); refs(on); };
   if (r.body.account?.must_change) return passwordScreen();
   const nav = $('#nav');
+  if (!SCREENS.some(s => s[0] === VIEW && (s[2] === 'all' || s[2].split(' ').includes(ME.role)))) VIEW = 'home';
   nav.innerHTML = SCREENS.filter(s => s[2] === 'all' || s[2].split(' ').includes(ME.role)).map(([k, t]) => `<button data-v="${k}"${k === VIEW ? ' aria-current="true"' : ''}>${esc(t)}</button>`).join('');
   nav.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { VIEW = b.dataset.v; nav.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); show(); } };
   show();
 }
 function go(view, sc) { VIEW = view; const m = $('#main'); if (sc) m.dataset.sc = sc; $('#nav').querySelectorAll('button').forEach(x => (x.dataset.v === view ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); show(); }
-function show() { const m = $('#main'); m.innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[VIEW] || VIEWS.home)(m).catch(e => { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
+function show() { const m = $('#main'); sessionStorage.setItem('dx-view', VIEW); if (window.consoleHi?.on() && !m.dataset.lang) m.dataset.lang = 'hi'; m.innerHTML = '<p class="muted">Loading…</p>'; (VIEWS[VIEW] || VIEWS.home)(m).catch(e => { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }); }
 
 function loginScreen() {
   $('#nav').innerHTML = '';

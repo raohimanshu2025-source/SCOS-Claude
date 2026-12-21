@@ -32,9 +32,9 @@ test('alert text for people drops the long catalogue ids', () => {
   assert.match(js, /alert: plain\(a\.msg\)/);
 });
 
-test('the first screen is "Today", with the control-room map and SCOS tasks right after it', () => {
+test('the first screen is "Today", with the control-room map, incidents and SCOS tasks right after it', () => {
   const screens = [...js.matchAll(/^  \['(\w+)', '([^']+)'/gm)].map(m => m[1]);
-  assert.deepEqual(screens.slice(0, 3), ['home', 'opsmap', 'scos']);
+  assert.deepEqual(screens.slice(0, 4), ['home', 'opsmap', 'cases', 'scos']);
   assert.match(js, /\['home', 'Today', 'all'\]/);
   const home = js.slice(js.indexOf('  async home(m) {'), js.indexOf('  async catalogue(m) {'));
   for (const s of ['alerts in the last 24 hours, on the control-room map', 'SCOS scenarios ready to walk through', '/incident.html?id=KI-045', '/#deps', 'Suggestions only:', 'Research addition; the two documents do not ask for it', '<details class="sys">'])

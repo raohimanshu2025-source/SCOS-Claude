@@ -22,7 +22,13 @@ export async function launch(chrome) {
   await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
   let id = 0; const waiting = new Map(), events = [];
   ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } else if (d.method) events.push(d); };
-  const send = (method, params = {}) => new Promise((ok, bad) => { const n = ++id; waiting.set(n, d => (d.error ? bad(new Error(d.error.message)) : ok(d.result))); ws.send(JSON.stringify({ id: n, method, params })); });
+  // Every command gets a time limit, so a page that never answers fails the test with its name instead of hanging CI.
+  const send = (method, params = {}, ms = 60000) => new Promise((ok, bad) => {
+    const n = ++id;
+    const timer = setTimeout(() => { waiting.delete(n); bad(new Error(`browser did not answer ${method} within ${ms / 1000} s${params.expression ? ': ' + String(params.expression).slice(0, 120) : params.url ? ': ' + params.url : ''}`)); }, ms);
+    waiting.set(n, d => { clearTimeout(timer); d.error ? bad(new Error(d.error.message)) : ok(d.result); });
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
   await send('Page.enable'); await send('Runtime.enable');
   await send('Page.setBypassCSP', { enabled: true }); // lets the test inject axe-core; the site's own policy is unchanged
   return {

@@ -8,7 +8,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const outDir = path.join(root, 'test-output'); fs.mkdirSync(outDir, { recursive: true });
 const files = fs.readdirSync(path.join(root, 'test')).filter(f => f.endsWith('.test.js')).sort().map(f => 'test/' + f);
 const t0 = Date.now();
-const run = spawnSync(process.execPath, ['--no-warnings', '--test', '--test-concurrency=1', '--experimental-test-coverage',
+const run = spawnSync(process.execPath, ['--no-warnings', '--test', '--test-concurrency=1', '--test-timeout=480000', '--experimental-test-coverage',
   '--test-coverage-include=src/**', '--test-reporter=junit', `--test-reporter-destination=${outDir}/junit.xml`,
   '--test-reporter=lcov', `--test-reporter-destination=${outDir}/lcov.info`, '--test-reporter=spec', '--test-reporter-destination=stdout', ...files],
   { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -62,4 +62,5 @@ const md = [
 ];
 fs.writeFileSync(path.join(root, 'docs/TEST_REPORT.md'), md.join('\n'));
 console.log(`${pass}/${cases.length} passed, lines ${summary.coverage.lines}% covered, ${traced.length}/${reqs.length} requirement points traced. Report: docs/TEST_REPORT.md`);
+if (failed.length || run.status) console.log((run.stdout + run.stderr).split('\n').filter(l => /not ok|✖|Error|did not answer|timed out/.test(l)).slice(0, 60).join('\n'));
 process.exit(failed.length || run.status ? 1 : 0);

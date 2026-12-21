@@ -122,3 +122,5 @@
 .hc{margin:0 0 18px}
 .hc-chart{height:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px}
 .spark-chart{width:100%;height:120px}
+/* Keep the footer below the screen while the incident loads (no layout shift when the content arrives). */
+#ip{min-height:85vh}
